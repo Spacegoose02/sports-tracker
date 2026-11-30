@@ -3,6 +3,7 @@
 
 const path = require('path');
 const seo = require('./seo');
+const cache = require('./cache');
 const express = require('express');
 const cookieSession = require('cookie-session');
 const compression = require('compression');
@@ -31,6 +32,16 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
   app.locals.adminEnabled = security.adminEnabled;
   app.locals.adminPassword = env.ADMIN_PASSWORD || 'changeme';
   app.use(securityHeaders);
+
+  // Stale-on-error data (src/cache.js): each request runs in its own
+  // context, and when any upstream data it used was an old copy (ESPN was
+  // down), JSON answers carry X-Data-Stale-Since so the page can say so.
+  app.use(cache.staleMiddleware);
+  if (env.UPSTREAM_CACHE_DISK !== 'false') {
+    const upstreamStore = require('./upstreamstore');
+    cache.setPersistence(upstreamStore);
+    upstreamStore.start();
+  }
 
   // Liveness check for Docker's HEALTHCHECK and uptime monitors. Confirms
   // the database opens and answers; does not call ESPN.
