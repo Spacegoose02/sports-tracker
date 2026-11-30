@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Stat Explorer &middot; Stat Scraps</title>
+<meta name="description" content="Every player and team stat in one sortable table: filter by conference and position, sort any column, download as CSV." />
+<link rel="icon" type="image/png" sizes="32x32" href="/img/statscraps-icon-32.png" />
+<link rel="apple-touch-icon" href="/img/statscraps-icon-180.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#0b0d12" />
+<script src="/js/pwa.js" defer></script>
+<link rel="stylesheet" href="/css/scrappy.css" />
+<script src="/js/scrappy.js" defer></script>
+<link rel="stylesheet" href="/css/styles.css" />
+<link rel="stylesheet" href="/css/brand.css" />
+<link rel="stylesheet" href="/css/stats.css" />
+<link rel="stylesheet" href="/css/kids.css" />
+<link rel="stylesheet" href="/css/themes.css" />
+<link rel="stylesheet" href="/css/a11y.css" />
+<script src="/js/theme-boot.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/i18n-es.js"></script>
+<script src="/js/a11y.js" defer></script>
+<script src="/js/theme-picker.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="brand-icon">
+      <img src="/img/scrappy-head.png" alt="Stat Scraps" />
+    </div>
+    <div>
+      <h1 id="pageTitle">Stat Explorer</h1>
+      <div class="subtitle" id="sourceNote">Every stat, sortable</div>
+    </div>
+  </div>
+  <nav class="top-nav">
+    <a href="/">Home</a>
+  </nav>
+</header>
+
+<main>
+  <div class="week-bar explorer-bar">
+    <div class="division-toggle" id="viewToggle" role="group" aria-label="Show">
+      <button type="button" data-view="players" class="active" aria-pressed="true">Players</button>
+      <button type="button" data-view="teams" aria-pressed="false">Teams</button>
+    </div>
+    <span class="ctl"><label for="groupPick">Stats</label> <select id="groupPick"></select></span>
+    <span class="ctl"><label for="seasonPick">Season</label> <select id="seasonPick"></select></span>
+  </div>
+  <div class="week-bar explorer-bar">
+    <input type="search" id="explorerSearch" placeholder="Find a player or team" aria-label="Find a player or team" />
+    <span class="ctl"><label for="confPick" id="confLabel">Conference</label> <select id="confPick"><option value="">All</option></select></span>
+    <span class="ctl"><label for="posPick" id="posLabel">Position</label> <select id="posPick"><option value="">All</option></select></span>
+    <span class="ctl"><label for="minGames" id="minGamesLabel">Min. games</label> <select id="minGames">   <option value="0">Any</option>   <option value="3">3+</option>   <option value="6">6+</option>   <option value="10">10+</option> </select></span>
+    <label class="explorer-check"><input type="checkbox" id="mineOnly" /> My teams</label>
+    <button type="button" id="csvBtn" class="secondary-btn">Download CSV</button>
+  </div>
+  <div class="explorer-meta" id="explorerMeta" role="status"></div>
+  <div class="table-wrap explorer-wrap">
+    <table class="data-table explorer-table" id="explorerTable">
+      <thead id="explorerHead"></thead>
+      <tbody id="explorerBody"><tr><td class="empty-note">Loading&hellip;</td></tr></tbody>
+    </table>
+  </div>
+  <div class="explorer-more"><button type="button" id="moreBtn" class="secondary-btn" hidden>Show all</button></div>
+  <p class="rank-foot">Tap a column to sort by it; tap again to flip the order. Hover or long-press a column name for what it means. Stats from ESPN.</p>
+</main>
+
+<footer class="foot">Stat Scraps</footer>
+
+<script src="/js/shared.js"></script>
+<script src="/js/kids-core.js"></script>
+<script src="/js/gameday-core.js"></script>
+<script src="/js/kids.js"></script>
+<script src="/js/explorer.js"></script>
+</body>
+</html>

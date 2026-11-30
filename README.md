@@ -66,6 +66,25 @@ always pinned at the top.
   `/api/player/:id`, `/api/leaders`, `/api/fantasy?week=&format=ppr|half|standard`.
   The code is in `src/players.js`, `src/leaders.js` and `src/routes/stats.js`.
 
+### Stat Explorer
+
+`/explorer.html` (More menu > **Stat Explorer**) puts every player or every
+team in a league in one table, with every stat in a category as columns:
+passing, rushing, receiving, defense (and kicking for the NFL) for
+football; offense, defense and general for basketball; batting and
+pitching for MLB; scoring, defense and penalties for the NHL. Team tables
+add the opponents' numbers ("Opponent passing" is pass defense).
+
+- Tap any column to sort; tap again to flip. Hover a column for what it
+  means.
+- Filter by conference (or division), position, minimum games, your teams,
+  or a name. The filters and sort are in the link, so a table can be shared.
+- **Download CSV** saves what's on screen.
+- Any of the last five seasons.
+- Covers college football, men's and women's college basketball, the NFL,
+  NBA, WNBA, MLB and NHL. `GET /api/explorer?sport=&view=players|teams&group=&season=`
+  (`src/explorer.js`), from the stats tables behind espn.com.
+
 ### Betting lines and recruiting
 
 - **Lines** (`/lines.html`): every game's spread, total and moneylines for

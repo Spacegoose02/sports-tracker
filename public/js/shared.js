@@ -354,6 +354,7 @@ const CFB = (function () {
           ${s.rankings ? link('/rankings.html', 'Rankings') : ''}
           ${s.standings !== false && s.teams !== false ? link('/standings.html', 'Standings') : ''}
           ${s.leaders ? link('/leaders.html', 'Leaders') : ''}
+          ${s.explorer ? link('/explorer.html', 'Stat Explorer') : ''}
           ${s.key === 'cfb' ? link('/stats.html', 'Team stats') : ''}
           ${s.key === 'cfb' ? link('/bowls.html', 'Bowl projections', true) : ''}
           ${link('/player.html', 'Players')}
@@ -387,6 +388,7 @@ const CFB = (function () {
       more: [
         { href: '/upcoming.html', label: 'Upcoming', icon: '&#128197;' },
         s.leaders ? { href: '/leaders.html', label: 'Leaders', icon: '&#11088;' } : null,
+        s.explorer ? { href: '/explorer.html', label: 'Stat Explorer', icon: '&#128202;' } : null,
         s.teams !== false ? { href: '/player.html', label: 'Find a player', icon: '&#128269;' } : null,
         s.teams !== false ? { href: '/compare.html', label: 'Compare teams', icon: '&#9878;' } : null,
         twoTeamGames && !kid ? { href: '/lines.html', label: 'Lines & odds', icon: '&#128200;' } : null,
