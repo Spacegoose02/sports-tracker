@@ -47,10 +47,10 @@ const SLATES = [
   { sport: 'cfb', opts: { year: 2025, week: 5, seasontype: 2 } },
   { sport: 'nfl', opts: { year: 2025, week: 5, seasontype: 2 } },
   { sport: 'mcbb', opts: { dates: '20250215' } },
-  { sport: 'nba', opts: { dates: '20250215' } },
+  { sport: 'nba', opts: { dates: '20250310' } },
   { sport: 'mlb', opts: { dates: '20250704' } },
   { sport: 'nhl', opts: { dates: '20250215' } },
-  { sport: 'wnba', opts: { dates: '20250704' } },
+  { sport: 'wnba', opts: { dates: '20250715' } },
   { sport: 'epl', opts: { dates: '20250215' } },
   { sport: 'cbase', opts: { dates: '20250315' } },
 ];
