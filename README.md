@@ -143,6 +143,26 @@ hidden while the game is live.
 - `GET /api/game/:id/story?sport=` and `GET /api/power-rankings?sport=cfb|nfl`
   (`src/stories.js`, `public/js/game-story.js`).
 
+### Faster pages, and pages search engines can read
+
+- **Bundled and minified.** In production (`NODE_ENV=production`, which
+  the Docker image sets) each page's scripts and stylesheets are joined
+  and minified with esbuild as the page is sent: the game page goes from
+  29 files (145 KB gzipped) to 4 (about 99 KB). Bundles are named after
+  their contents (`/assets/js-<hash>.js`) and cached for a year, so a
+  repeat visit downloads nothing and a new version can never be mixed
+  with an old one. Load order is exactly what each page lists.
+  `BUNDLE_ASSETS=false` turns it off; `true` turns it on in development.
+- **First view rendered on the server.** The home page, scores, team and
+  game pages arrive with their games, scores and team details already in
+  the page, plus a real title, description and canonical link, so search
+  results and link previews (iMessage, Slack, Discord) show "Rice 21,
+  Tulane 28 (Final)" instead of "Loading...". Game pages also carry
+  schema.org `SportsEvent` data and Scrappy's saved recap. The page's own
+  scripts then take over as before. If ESPN takes longer than
+  `SSR_BUDGET_MS` (1.5 s) the plain page is sent, as before. `SSR=false`
+  turns it off (`src/assets.js`, `src/ssr.js`).
+
 ### Betting lines and recruiting
 
 - **Lines** (`/lines.html`): every game's spread, total and moneylines for
@@ -1020,6 +1040,9 @@ BingeBandit's Sports data settings instead.
 | `DAILY_RECAP` | *(on)* | Set to `false` to stop sending Scrappy's morning recaps |
 | `RECAP_NOW_PER_HOUR` | `6` | "Send me one now" recaps allowed per IP per hour |
 | `STORIES_PER_HOUR` | `60` | Game previews, recaps and power rankings Scrappy may write per hour (the rest get the plain version) |
+| `BUNDLE_ASSETS` | *(on in production)* | `false` serves each script and stylesheet separately; `true` bundles them outside production too |
+| `SSR` | *(on)* | `false` sends pages without the server-rendered first view |
+| `SSR_BUDGET_MS` | `1500` | How long the server waits for ESPN before sending a page without its first view |
 
 To find a different team's ESPN ID, visit
 `https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams`

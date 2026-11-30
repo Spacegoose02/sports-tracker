@@ -442,8 +442,16 @@ function createStories({ env = process.env, client = null, logger = console, now
   return { enabled: writer.enabled, forGame, powerRankings };
 }
 
+// A game's saved preview or recap, without writing one (server-rendered
+// game pages show it when there is one).
+function savedGameStory(eventId, sportKey) {
+  const sport = resolveSport(sportKey);
+  return sport ? rowOut(getRow.get(`game:${sport.key}:${eventId}`)) : null;
+}
+
 module.exports = {
   createStories,
+  savedGameStory,
   createWriter,
   gameFacts,
   plainGameStory,

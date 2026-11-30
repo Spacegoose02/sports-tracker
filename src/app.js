@@ -15,8 +15,11 @@ const { createScrappyRouter } = require('./routes/scrappy');
 const { createRecapper } = require('./recap');
 const { createStoriesRouter } = require('./routes/stories');
 const { createFamilyRouter, createBracketsRouter } = require('./routes/family');
+const { createAssets } = require('./assets');
+const { createRenderers } = require('./ssr');
+const { savedGameStory } = require('./stories');
 
-function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {} } = {}) {
+function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {}, ssr = {} } = {}) {
   const security = resolveSecurityConfig(env);
   security.warnings.forEach((w) => logger.warn(`[security] ${w}`));
 
@@ -116,10 +119,22 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
   });
   // Pages, with link-preview tags added (src/seo.js). /news is a friendly
   // alias for the News page.
+  // Scripts and styles, bundled and minified with long-cached names
+  // (src/assets.js), and the first view of the home, scores, team and game
+  // pages rendered on the server (src/ssr.js).
+  const assets = createAssets({ publicDir, env, logger });
+  if (assets.enabled) {
+    const pages = assets.warm();
+    if (typeof logger.log === 'function') logger.log(`[assets] Bundled the scripts and styles of ${pages} pages`);
+  }
+  app.use(assets.middleware);
+  const renderers = ssr.renderers || createRenderers({ env, logger, savedStory: savedGameStory, ...ssr });
   app.use(seo.createPageServer({
     publicDir,
     env,
     aliases: { '/': 'home.html', '/scores': 'index.html', '/news': 'news.html', '/admin': 'admin.html' },
+    transform: assets.rewrite,
+    render: renderers.enabled ? renderers.render : null,
   }));
   app.use(express.static(publicDir, { setHeaders: staticCacheHeaders, index: false }));
 

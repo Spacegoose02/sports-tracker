@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { SPORTS } = require('./sports');
+const { applyRender } = require('./ssr');
 
 const DEFAULT_DESCRIPTION = 'Live scores, stats, schedules, rankings and news for college football and every major sport.';
 
@@ -97,7 +98,7 @@ function withPreviewTags(html, { base, url }) {
 // Express middleware: serves public/*.html (and the / and /scores
 // aliases) with preview tags added. Everything else falls through to
 // express.static.
-function createPageServer({ publicDir, env, aliases }) {
+function createPageServer({ publicDir, env, aliases, transform = (html) => html, render = null }) {
   const cache = new Map();
   const read = (file) => {
     // Re-read in development so edits show without a restart.
@@ -115,9 +116,18 @@ function createPageServer({ publicDir, env, aliases }) {
     const base = baseUrl(req, env);
     // Canonical URL keeps ?sport= (it changes the page) and drops the rest.
     const sport = typeof req.query.sport === 'string' && /^[a-z0-9]+$/.test(req.query.sport) ? `?sport=${req.query.sport}` : '';
-    const html = withPreviewTags(read(file), { base, url: `${base}${req.path}${sport}` });
-    res.set('Cache-Control', 'no-cache');
-    res.type('html').send(html);
+    const send = (out) => {
+      // A rendered page's canonical URL also keeps what identifies it (?id=).
+      const query = out && out.query ? `${out.query}${sport ? `&${sport.slice(1)}` : ''}` : sport;
+      // Bundling works on the page as written (so it's cached once per
+      // page), then the rendered parts and preview tags go in.
+      const page = applyRender(transform(read(file)), out);
+      const html = withPreviewTags(page, { base, url: `${base}${req.path}${query}` });
+      res.set('Cache-Control', 'no-cache');
+      res.type('html').send(html);
+    };
+    if (!render || req.method === 'HEAD') return send(null);
+    render(name, req, { base }).then(send, () => send(null)).catch(next);
   };
 }
 
