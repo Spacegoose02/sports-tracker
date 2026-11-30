@@ -41,7 +41,7 @@
             <a class="conf-tile" href="${esc(hubUrl(c.slug))}">
               <span class="conf-tile-name">${esc(c.displayName || c.shortName)}</span>
               ${c.name && c.name !== (c.displayName || c.shortName) ? `<span class="conf-tile-meta">${esc(c.name)}</span>` : ''}
-              <span class="conf-tile-logos" aria-hidden="true">${c.logos.map((l) => `<img src="${CFB.safeUrl(l)}" alt="" loading="lazy" onerror="this.remove()">`).join('')}</span>
+              <span class="conf-tile-logos" aria-hidden="true">${c.logos.map((l) => `<img src="${CFB.safeUrl(l)}" alt="" loading="lazy" data-fallback="remove">`).join('')}</span>
               <span class="conf-tile-meta">${c.teams} teams${c.leader && !c.independent ? ` &middot; ${esc(c.leader.name)} leads` : ''}</span>
             </a>`).join('')}
         </div>`;
@@ -75,7 +75,7 @@
                 <tr class="${e.team && followed.has(String(e.team.id)) ? 'is-favorite-row' : ''}">
                   <td>${i + 1}</td>
                   <td><div class="team-cell">
-                    ${e.team && e.team.logo ? `<img src="${CFB.safeUrl(e.team.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+                    ${e.team && e.team.logo ? `<img src="${CFB.safeUrl(e.team.logo)}" alt="" loading="lazy" data-fallback="hide">` : ''}
                     ${e.team ? `<a class="team-link" href="${CFB.teamLink(e.team)}">${esc(e.team.name)}</a>` : 'TBD'}
                   </div></td>
                   ${cols.map((c) => `<td>${esc(e[c.key] || '')}</td>`).join('')}
