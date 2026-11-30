@@ -1,5 +1,6 @@
 // Postseason data for the playoff hub (/brackets.html): the College
-// Football Playoff and bowls, and the men's NCAA basketball tournament.
+// Football Playoff and bowls, and the men's and women's NCAA basketball
+// tournaments.
 // Games come from ESPN's scoreboard; brackets-core.js sorts them into
 // rounds, the same code the page and the family bracket challenge use.
 
@@ -7,7 +8,7 @@ const espn = require('./espn');
 const cache = require('./cache');
 const BracketsCore = require('../public/js/brackets-core.js');
 
-const SPORTS = ['cfb', 'mcbb'];
+const SPORTS = ['cfb', 'mcbb', 'wcbb'];
 
 async function cfbPostseason(season) {
   // ESPN files the whole CFB postseason (bowls and every playoff round)
@@ -33,12 +34,12 @@ function realTeam(t) {
   return !!(t && t.id && Number(t.id) > 0 && !/^TBD\b/i.test(t.name || ''));
 }
 
-async function mcbbTournament(season) {
-  // The tournament runs from the First Four (mid-March) to the title game
+async function ncaaTournament(sport, season) {
+  // Each tournament runs from the First Four (mid-March) to the title game
   // (early April). Division I scoreboard for that window, then only the
-  // games ESPN labels as the NCAA tournament (no NIT and friends).
-  const sb = await espn.getScoreboard({ sport: 'mcbb', dates: `${season}0314-${season}0410` });
-  return BracketsCore.buildBracket(sb.games, 'mcbb');
+  // games ESPN labels as the NCAA tournament (no NIT, WBIT and friends).
+  const sb = await espn.getScoreboard({ sport, dates: `${season}0314-${season}0410` });
+  return BracketsCore.buildBracket(sb.games, sport);
 }
 
 function hasGames(sport, data) {
@@ -54,7 +55,7 @@ async function getPostseason({ sport, season } = {}) {
   const current = BracketsCore.defaultSeason(sport);
   const year = Number(season) || current;
   const load = async () => {
-    const data = sport === 'cfb' ? await cfbPostseason(year) : await mcbbTournament(year);
+    const data = sport === 'cfb' ? await cfbPostseason(year) : await ncaaTournament(sport, year);
     return { sport, season: year, empty: !hasGames(sport, data), ...data };
   };
   if (year < current) return cache.getOrFetch(`brackets:${sport}:${year}`, load, 24 * 60 * 60 * 1000);

@@ -359,6 +359,7 @@ const CFB = (function () {
         s.teams !== false ? { href: '/player.html', label: 'Find a player', icon: '&#128269;' } : null,
         s.teams !== false ? { href: '/compare.html', label: 'Compare teams', icon: '&#9878;' } : null,
         twoTeamGames && !kid ? { href: '/lines.html', label: 'Lines & odds', icon: '&#128200;' } : null,
+        s.group === 'college' && s.standings !== false && s.teams !== false ? { href: '/conference.html', label: 'Conferences', icon: '&#127963;' } : null,
         isCfb ? { href: '/race.html', label: 'Conference race', icon: '&#127937;', plain: true } : null,
         isCfb ? { href: '/stats.html', label: 'Team stats', icon: '&#128202;' } : null,
         isCfb ? { href: '/bowls.html', label: 'Bowl watch', icon: '&#127944;', plain: true } : null,
@@ -1018,8 +1019,8 @@ const CFB = (function () {
   // How gripping a live game is right now, 0 to ~130: close score, late in
   // the game, a ranked team in trouble. Drives the "Live now" sort order on
   // the home page and the Upset alert / Nail-biter tags on game cards.
-  const REG_PERIODS = { cfb: 4, nfl: 4, nba: 4, wnba: 4, mcbb: 2, cbb: 2, wcbb: 4, nhl: 3, mlb: 9, cbase: 9, epl: 2, mls: 2, ucl: 2, msoc: 2, wsoc: 2 };
-  const CLOSE_MARGIN = { cfb: 8, nfl: 8, nba: 6, wnba: 6, mcbb: 6, cbb: 6, wcbb: 6, nhl: 1, mlb: 2, cbase: 2, epl: 1, mls: 1, ucl: 1, msoc: 1, wsoc: 1 };
+  const REG_PERIODS = { cfb: 4, nfl: 4, nba: 4, wnba: 4, mcbb: 2, cbb: 2, wcbb: 4, nhl: 3, mlb: 9, cbase: 9, epl: 2, mls: 2, ucl: 2, msoc: 2, wsoc: 2, csoft: 7, wvb: 5, mchky: 3, wchky: 3 };
+  const CLOSE_MARGIN = { cfb: 8, nfl: 8, nba: 6, wnba: 6, mcbb: 6, cbb: 6, wcbb: 6, nhl: 1, mlb: 2, cbase: 2, epl: 1, mls: 1, ucl: 1, msoc: 1, wsoc: 1, csoft: 2, wvb: 1, mchky: 1, wchky: 1 };
 
   function gameDrama(game, sportKeyArg) {
     const key = sportKeyArg || sportKey;
@@ -1099,6 +1100,11 @@ const CFB = (function () {
     msoc: { regulation: 2, label: (i) => (i === 0 ? '1st' : '2nd'), extra: (i) => (i === 2 ? 'OT1' : i === 3 ? 'OT2' : 'PK') },
     wsoc: { regulation: 2, label: (i) => (i === 0 ? '1st' : '2nd'), extra: (i) => (i === 2 ? 'OT1' : i === 3 ? 'OT2' : 'PK') },
     wcbb: { regulation: 4, label: (i) => `Q${i + 1}`, extra: (i) => (i === 4 ? 'OT' : `${i - 3}OT`) },
+    csoft: { regulation: 7, label: (i) => String(i + 1), extra: (i) => String(i + 1) },
+    // Volleyball: one column per set, best of five, never overtime.
+    wvb: { regulation: 5, label: (i) => `S${i + 1}`, extra: (i) => `S${i + 1}` },
+    mchky: { regulation: 3, label: (i) => String(i + 1), extra: (i) => (i === 3 ? 'OT' : i === 4 ? 'SO' : `${i - 2}OT`) },
+    wchky: { regulation: 3, label: (i) => String(i + 1), extra: (i) => (i === 3 ? 'OT' : i === 4 ? 'SO' : `${i - 2}OT`) },
   };
 
   function linescoreHtml(game, sportKeyArg) {
@@ -1113,7 +1119,7 @@ const CFB = (function () {
     const cell = (v) => (v === undefined || v === null || v === '' ? '&ndash;' : esc(v));
     const abbr = (t) => esc(t.abbreviation || t.shortName || '');
     return `
-      <table class="mini-linescore" aria-label="Score by ${key === 'mlb' || key === 'cbase' ? 'inning' : 'period'}">
+      <table class="mini-linescore" aria-label="Score by ${['mlb', 'cbase', 'csoft'].includes(key) ? 'inning' : key === 'wvb' ? 'set' : 'period'}">
         <thead><tr><th></th>${head.map((x) => `<th>${esc(x)}</th>`).join('')}<th>T</th></tr></thead>
         <tbody>
           <tr><th>${abbr(game.away)}</th>${head.map((_, i) => `<td>${cell(a[i])}</td>`).join('')}<td class="t">${cell(game.away.score)}</td></tr>

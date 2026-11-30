@@ -250,8 +250,10 @@ Videos) is now at `/scores?sport=...`; `/index.html` still works too.
 
 A sport picker at the top of every page is split into sections:
 
-- **College**: College Football (the default), men's college basketball,
-  **college baseball** and **men's and women's college soccer**
+- **College**: College Football (the default), men's and **women's
+  college basketball**, college baseball, **college softball**, men's and
+  women's college soccer, **women's college volleyball** and **men's and
+  women's college hockey**
 - **Pro**: NFL, NBA, MLB, NHL, WNBA, the Premier League, MLS and the
   Champions League
 - **Racing**: NASCAR and Formula 1
@@ -259,7 +261,8 @@ A sport picker at the top of every page is split into sections:
 - **Golf**: the PGA Tour
 
 The home page's league chips use the same sections. Every page and API
-route takes `?sport=` (`cfb`, `mcbb`, `cbase`, `msoc`, `wsoc`, `nfl`,
+route takes `?sport=` (`cfb`, `mcbb`, `wcbb`, `cbase`, `csoft`, `msoc`,
+`wsoc`, `wvb`, `mchky`, `wchky`, `nfl`,
 `nba`, `mlb`, `nhl`, `wnba`, `epl`, `mls`, `ucl`, `ufc`, `nascar`, `f1`,
 `golf`), so links are shareable, and the last sport you
 picked is remembered in your browser. Leaving `sport` off means college
@@ -267,7 +270,8 @@ football, so existing bookmarks and the Dynacat widget keep working.
 
 - Football (CFB, NFL) pages through weeks; the others page through days,
   and Upcoming shows the next seven days.
-- Rankings only appear for leagues with polls (CFB and college hoops).
+- Rankings only appear for leagues with polls (CFB and men's and women's
+  college hoops).
 - Standings show the columns each league uses (conference record for
   college, win % and games back for the NBA/MLB, points for the NHL).
 - The live field diagram is football-only; live baseball games show the
@@ -288,6 +292,17 @@ football, so existing bookmarks and the Dynacat widget keep working.
   pages and news for NCAA Division I. Overtime periods read OT1/OT2 and
   ranks show on game cards; ESPN publishes no standings, polls or leaders
   for it, so those tabs are hidden.
+- **Women's college basketball** (`wcbb`) works like the men's game but
+  in four quarters, with AP / coaches polls, stat leaders and the NCAA
+  women's tournament bracket on the playoff hub.
+- **College softball** (`csoft`) uses baseball's live count, outs and
+  runners over seven innings.
+- **College volleyball** (`wvb`) scores in sets won, with each set's points
+  in the line score.
+- **College hockey** (`mchky`, `wchky`) plays three periods like the NHL,
+  with conference standings.
+- ESPN has no polls or stat leaders for softball, volleyball or college
+  hockey, so those tabs are hidden.
 - **Formula 1** (`f1`) lists race weekends like NASCAR, and the **PGA
   Tour** (`golf`) lists tournaments with the top of the leaderboard and
   each player's score to par.
@@ -296,6 +311,14 @@ football, so existing bookmarks and the Dynacat widget keep working.
   method once it's over), and each NASCAR race shows the top 10 of the
   running order. The home page covers the last 30 days and the next 60;
   Upcoming shows the next 60. They have no team pages, follows or standings.
+- **Conference hubs** (`/conference.html?sport=cfb&conf=SEC`): one page
+  per conference for every college sport with standings, with the
+  standings, this week's games split into conference and non-conference,
+  the title race (college football) and conference news. Without `conf`
+  it lists every conference; conference names on the Standings page link
+  to their hub, and "Conferences" is in the More menu. APIs:
+  `/api/conferences?sport=` and `/api/conference?sport=&conf=` (abbreviation
+  or full name; `group=81` for FCS).
 - To add a league ESPN covers, add one entry to `src/sports.js`.
 
 ## Following teams

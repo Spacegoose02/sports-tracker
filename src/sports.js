@@ -19,6 +19,8 @@
 //   fantasy:  weekly fantasy football scores built from box scores.
 //   kind:     the game family (football, soccer, golf...), for words, kid
 //             explanations and drawings that are the same across leagues.
+//   innings:  regulation innings for baseball-kind sports (default 9;
+//             softball plays 7).
 //   group:    which section of the sport picker it sits in (college, pro,
 //             racing, fighting, golf). See SPORT_GROUPS below.
 
@@ -52,6 +54,21 @@ const SPORTS = {
     notable: false,
     periodPrefix: 'H',
   },
+  // Women's college basketball plays four 10-minute quarters (the men
+  // play halves). Like the men, groups=50 returns every Division I game and
+  // ESPN publishes the AP / coaches polls and stat leaders.
+  wcbb: {
+    key: 'wcbb',
+    label: "Women's College Basketball",
+    shortLabel: 'WCBB',
+    path: 'basketball/womens-college-basketball',
+    schedule: 'day',
+    groups: [{ key: 'd1', label: 'Division I', value: 50 }],
+    rankings: true,
+    field: false,
+    notable: false,
+    periodPrefix: 'Q',
+  },
   // College baseball: ESPN returns every Division I game with no groups
   // filter (groups=50 cuts it to a handful). Polls ride along on the
   // scoreboard (curatedRank) but there's no rankings or leaders endpoint;
@@ -68,6 +85,23 @@ const SPORTS = {
     notable: false,
     leaders: false,
     kind: 'baseball',
+    periodPrefix: 'Inn ',
+  },
+  // College softball: baseball's layout (diamond, inning line score) over
+  // seven innings.
+  csoft: {
+    key: 'csoft',
+    label: 'College Softball',
+    shortLabel: 'SOFT',
+    path: 'baseball/college-softball',
+    schedule: 'day',
+    groups: null,
+    rankings: false,
+    field: false,
+    notable: false,
+    leaders: false,
+    kind: 'baseball',
+    innings: 7,
     periodPrefix: 'Inn ',
   },
   // College soccer (NCAA Division I). Scores, schedules, team pages and
@@ -102,6 +136,51 @@ const SPORTS = {
     leaders: false,
     kind: 'soccer',
     periodPrefix: 'H',
+  },
+  // College volleyball (women's, Division I). The score is sets won (best
+  // of five); each set's points ride along as the line score. ESPN has no
+  // polls or leaders for it.
+  wvb: {
+    key: 'wvb',
+    label: "Women's College Volleyball",
+    shortLabel: 'WVB',
+    path: 'volleyball/womens-college-volleyball',
+    schedule: 'day',
+    groups: null,
+    rankings: false,
+    field: false,
+    notable: false,
+    leaders: false,
+    kind: 'volleyball',
+    periodPrefix: 'Set ',
+  },
+  // College hockey, men's and women's: three periods like the NHL, with
+  // conference standings. ESPN has no polls or leaders for either.
+  mchky: {
+    key: 'mchky',
+    label: "Men's College Hockey",
+    shortLabel: 'MHKY',
+    path: 'hockey/mens-college-hockey',
+    schedule: 'day',
+    groups: null,
+    rankings: false,
+    field: false,
+    notable: false,
+    leaders: false,
+    periodPrefix: 'P',
+  },
+  wchky: {
+    key: 'wchky',
+    label: "Women's College Hockey",
+    shortLabel: 'WHKY',
+    path: 'hockey/womens-college-hockey',
+    schedule: 'day',
+    groups: null,
+    rankings: false,
+    field: false,
+    notable: false,
+    leaders: false,
+    periodPrefix: 'P',
   },
   nfl: {
     key: 'nfl',
@@ -285,7 +364,8 @@ const SPORT_GROUPS = [
 ];
 
 const GROUP_OF = {
-  cfb: 'college', mcbb: 'college', cbase: 'college', msoc: 'college', wsoc: 'college',
+  cfb: 'college', mcbb: 'college', wcbb: 'college', cbase: 'college', csoft: 'college',
+  msoc: 'college', wsoc: 'college', wvb: 'college', mchky: 'college', wchky: 'college',
   nascar: 'racing', f1: 'racing',
   ufc: 'fighting',
   golf: 'golf',
@@ -293,8 +373,8 @@ const GROUP_OF = {
 
 const KINDS = {
   cfb: 'football', nfl: 'football',
-  nba: 'basketball', mcbb: 'basketball', wnba: 'basketball',
-  mlb: 'baseball', nhl: 'hockey',
+  nba: 'basketball', mcbb: 'basketball', wcbb: 'basketball', wnba: 'basketball',
+  mlb: 'baseball', nhl: 'hockey', mchky: 'hockey', wchky: 'hockey',
   ufc: 'fighting', nascar: 'racing', f1: 'racing',
 };
 
@@ -306,6 +386,7 @@ for (const sport of Object.values(SPORTS)) {
   if (sport.leaders === undefined) sport.leaders = sport.format === 'game';
   if (sport.fantasy === undefined) sport.fantasy = false;
   if (sport.kind === undefined) sport.kind = KINDS[sport.key] || 'other';
+  if (sport.kind === 'baseball' && sport.innings === undefined) sport.innings = 9;
   if (sport.group === undefined) sport.group = GROUP_OF[sport.key] || 'pro';
 }
 

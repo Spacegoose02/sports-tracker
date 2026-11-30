@@ -47,7 +47,7 @@
     }
     return `
       <div class="conference-block">
-        <h3>${CFB.esc(conf.name)}</h3>
+        <h3>${CFB.sport().group === 'college' && (conf.abbreviation || conf.name) ? `<a class="conf-hub-link" href="${CFB.esc(CFB.withSport(`/conference.html?conf=${encodeURIComponent(conf.abbreviation || conf.name)}`))}">${CFB.esc(conf.name)} <span aria-hidden="true">&rsaquo;</span></a>` : CFB.esc(conf.name)}</h3>
         <div class="table-wrap">
           <table class="data-table">
             <thead>

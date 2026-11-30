@@ -29,7 +29,7 @@ test('every sport sits in a known picker section, college first', () => {
   const known = new Set(SPORT_GROUPS.map((g) => g.key));
   for (const s of Object.values(SPORTS)) assert.ok(known.has(s.group), `${s.key} has group ${s.group}`);
   const by = (g) => Object.values(SPORTS).filter((s) => s.group === g).map((s) => s.key);
-  assert.deepStrictEqual(by('college'), ['cfb', 'mcbb', 'cbase', 'msoc', 'wsoc']);
+  assert.deepStrictEqual(by('college'), ['cfb', 'mcbb', 'wcbb', 'cbase', 'csoft', 'msoc', 'wsoc', 'wvb', 'mchky', 'wchky']);
   assert.deepStrictEqual(by('racing'), ['nascar', 'f1']);
   assert.deepStrictEqual(by('fighting'), ['ufc']);
   assert.ok(by('pro').includes('nfl') && by('pro').includes('epl'));
