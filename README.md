@@ -966,6 +966,20 @@ The Home Assistant integration has its own Python tests
 (`tests/home_assistant`, see [docs/home-assistant.md](docs/home-assistant.md)).
 Both run on every pull request through GitHub Actions.
 
+Those tests use saved samples of ESPN's answers. A separate **live data
+check** calls the real ESPN (and CollegeFootballData.com, when a
+`CFBD_API_KEY` repository secret is set) through the app's own parsers and
+checks the fields the pages rely on are still there:
+
+```bash
+npm run test:live
+```
+
+GitHub Actions runs it every Monday, on any pull request that changes the
+ESPN or CFBD code, and from the Actions tab (**Live data check -> Run
+workflow**). A failed run means ESPN changed something: GitHub emails you,
+and the failing check names the field.
+
 ## Local development (without Docker)
 
 ```bash

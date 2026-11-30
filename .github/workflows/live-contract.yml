@@ -1,0 +1,34 @@
+name: Live data check
+
+# Calls the real ESPN (and CollegeFootballData.com when the CFBD_API_KEY
+# repository secret is set) through the app's parsers, so a change on
+# their end shows up here as a failed run (GitHub emails you) instead of
+# as a broken page on game day. Pull requests that change those parsers
+# run it too. See test-live/espn-contract.live.js.
+
+on:
+  schedule:
+    - cron: '0 13 * * 1' # Mondays, 13:00 UTC
+  workflow_dispatch:
+  # Also on pull requests that touch the ESPN or CFBD parsers.
+  pull_request:
+    paths:
+      - 'src/espn.js'
+      - 'src/recruiting.js'
+      - 'src/advanced.js'
+      - 'test-live/**'
+      - '.github/workflows/live-contract.yml'
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run test:live
+        env:
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
