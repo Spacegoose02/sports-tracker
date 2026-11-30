@@ -40,4 +40,9 @@
 .profile-fact .dim { font-size: 0.75rem; }
 .profile-fact .to-team { color: var(--win); }
 .profile-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.profile-links a { text-decoration: none; }
+.profile-links a {
+  display: inline-flex; align-items: center; padding: 6px 12px; text-decoration: none;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--bg-elev-2);
+  color: var(--text); font-size: 0.85rem;
+}
+.profile-links a:hover, .profile-links a:focus-visible { border-color: var(--accent); color: var(--accent); }
