@@ -8,6 +8,7 @@ const leaders = require('../leaders');
 const advanced = require('../advanced');
 const teamhub = require('../teamhub');
 const explorer = require('../explorer');
+const ratings = require('../ratings');
 const ds = require('../datasource');
 const { isSafeId } = require('../security');
 const { getSport, DEFAULT_SPORT } = require('../sports');
@@ -51,6 +52,16 @@ router.get('/explorer', withSport, async (req, res) => {
     }));
   } catch (err) {
     res.status(err.status || 502).json({ error: 'Could not load stats', detail: err.message });
+  }
+});
+
+// Power ratings, projections and model-vs-Vegas lines (src/ratings.js).
+router.get('/ratings', withSport, async (req, res) => {
+  if (!req.sport.ratings) return res.status(404).json({ error: `No ratings for ${req.sport.label}` });
+  try {
+    res.json(await ratings.getRatings({ sport: req.sport.key, season: optionalNumber(req.query.season) }));
+  } catch (err) {
+    res.status(err.status || 502).json({ error: 'Could not load ratings', detail: err.message });
   }
 });
 

@@ -85,6 +85,26 @@ add the opponents' numbers ("Opponent passing" is pass defense).
   NBA, WNBA, MLB and NHL. `GET /api/explorer?sport=&view=players|teams&group=&season=`
   (`src/explorer.js`), from the stats tables behind espn.com.
 
+### Ratings and projections
+
+`/ratings.html` (More menu > **Ratings & projections**, college football
+and the NFL) is the site's own model:
+
+- **Ratings**: every team's offense, defense and overall rating in points
+  against an average team on a neutral field, fitted from every score
+  this season (blowouts capped, few-game teams pulled toward average),
+  with strength of schedule and ESPN's FPI beside it.
+- **Projections**: every remaining game played 10,000 times gives
+  projected wins, the chance to win out, conference (college) or
+  division (NFL) title odds, and playoff odds (the 12-team CFP with five
+  champions, or the NFL's seven per conference).
+- **vs. Vegas**: each upcoming game's win chance and model spread next to
+  the sportsbook line, and which side the model leans to.
+- **About** explains the method in plain words.
+
+`GET /api/ratings?sport=cfb|nfl&season=` (`src/ratings.js`), cached 15
+minutes. Finished weeks are cached for six hours.
+
 ### Betting lines and recruiting
 
 - **Lines** (`/lines.html`): every game's spread, total and moneylines for
