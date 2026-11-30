@@ -23,6 +23,7 @@ const SPORT_PAGES = [
   { path: '/standings.html', when: (s) => s.standings !== false && s.teams !== false },
   { path: '/leaders.html', when: (s) => s.leaders },
   { path: '/stats.html', when: (s) => s.key === 'cfb' },
+  { path: '/explorer.html', when: (s) => s.explorer },
   { path: '/bowls.html', when: (s) => s.key === 'cfb' },
   { path: '/conference.html', when: (s) => s.group === 'college' && s.standings !== false && s.teams !== false },
 ];

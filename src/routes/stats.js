@@ -7,6 +7,7 @@ const players = require('../players');
 const leaders = require('../leaders');
 const advanced = require('../advanced');
 const teamhub = require('../teamhub');
+const explorer = require('../explorer');
 const ds = require('../datasource');
 const { isSafeId } = require('../security');
 const { getSport, DEFAULT_SPORT } = require('../sports');
@@ -34,6 +35,22 @@ router.get('/team/:id/roster', withSport, async (req, res) => {
     res.json(await players.getTeamRoster(req.params.id, req.sport.key));
   } catch (err) {
     res.status(502).json({ error: 'Could not load roster', detail: err.message });
+  }
+});
+
+// Stat Explorer (src/explorer.js): ?view=players|teams&group=&season=
+router.get('/explorer', withSport, async (req, res) => {
+  if (!req.sport.explorer) return res.status(404).json({ error: `No stat explorer for ${req.sport.label}` });
+  const group = /^[a-z-]{1,40}$/i.test(String(req.query.group || '')) ? String(req.query.group) : undefined;
+  try {
+    res.json(await explorer.getExplorer({
+      sport: req.sport.key,
+      view: req.query.view === 'teams' ? 'teams' : 'players',
+      group,
+      season: optionalNumber(req.query.season),
+    }));
+  } catch (err) {
+    res.status(err.status || 502).json({ error: 'Could not load stats', detail: err.message });
   }
 });
 

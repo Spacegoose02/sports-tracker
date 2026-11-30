@@ -177,3 +177,29 @@
 .summary-tile em { font-style: normal; font-size: 0.7rem; color: var(--text-dim); }
 .history-table td:last-child { min-width: 220px; }
 .ats-table td:first-child, .ats-table td:nth-child(3) { white-space: nowrap; }
+
+/* ---- Stat Explorer ---------------------------------------------------- */
+.explorer-bar { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.explorer-bar [hidden] { display: none !important; }
+.explorer-bar .ctl { display: inline-flex; align-items: center; gap: 6px; }
+.explorer-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.explorer-meta { font-size: 0.8rem; color: var(--text-dim); margin: 4px 0 8px; }
+.explorer-wrap { max-height: 75vh; overflow: auto; }
+.explorer-table th, .explorer-table td { white-space: nowrap; }
+.explorer-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg-elev-2); }
+.explorer-table .sticky-col { position: sticky; left: 0; z-index: 1; background: var(--bg-elev); }
+.explorer-table thead .sticky-col { z-index: 3; background: var(--bg-elev-2); }
+.explorer-table td.num, .explorer-table th.num { text-align: right; }
+.explorer-table th.sortable button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-transform: inherit; letter-spacing: inherit; }
+.explorer-table th.sorted { color: var(--accent); }
+.explorer-table th.sorted.desc button::after { content: ' \25BE'; }
+.explorer-table th.sorted.asc button::after { content: ' \25B4'; }
+.explorer-table td.sorted { font-weight: 700; background: var(--accent-soft); }
+.explorer-table tr.is-favorite-row td { background: var(--favorite-soft); }
+.explorer-table tr.is-favorite-row td.sticky-col { background: color-mix(in srgb, var(--favorite) 12%, var(--bg-elev)); }
+.explorer-logo { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; margin-right: 6px; }
+.explorer-more { text-align: center; margin: 12px 0; }
+@media (max-width: 640px) {
+  .explorer-wrap { max-height: none; }
+  .explorer-table thead th { position: static; }
+}
