@@ -66,3 +66,10 @@ body.reader-open { overflow: hidden; }
   .news-reader-card { border-radius: 16px 16px 0 0; max-height: 88vh; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 }
 .news-page .sport-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.03em; }
+.news-more { color: var(--accent); font-weight: 600; }
+.reader-related { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px; }
+.reader-related h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin: 0 0 8px; }
+.reader-related ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reader-related a { color: var(--text); text-decoration: none; line-height: 1.4; }
+.reader-related a:hover { text-decoration: underline; }
+.reader-related strong { color: var(--accent); margin-right: 4px; }

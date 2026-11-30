@@ -53,14 +53,21 @@
     if (state.sport === 'all' && item.sport) bits.push(`<span class="sport-tag">${esc(sportLabel(item.sport))}</span>`);
     if (item.source) bits.push(`<span>${esc(item.source)}</span>`);
     if (item.pubDate) bits.push(`<span>${esc(timeAgo(item.pubDate))}</span>`);
+    const more = relatedOf(item).length;
+    if (more) bits.push(`<span class="news-more">+${more} more ${more === 1 ? 'outlet' : 'outlets'}</span>`);
     return bits.join('<span aria-hidden="true">&middot;</span>');
+  }
+
+  // Other outlets' takes on the same story (grouped on the server).
+  function relatedOf(item) {
+    return (item.related || []).filter((r) => CFB.safeUrl(r.link));
   }
 
   function filtered() {
     const q = state.query.toLowerCase();
     const items = state.items.filter((i) => CFB.safeUrl(i.link));
     if (!q) return items;
-    return items.filter((i) => `${i.title} ${i.summary || ''} ${i.source || ''}`.toLowerCase().includes(q));
+    return items.filter((i) => `${i.title} ${i.summary || ''} ${i.source || ''} ${relatedOf(i).map((r) => `${r.title} ${r.source || ''}`).join(' ')}`.toLowerCase().includes(q));
   }
 
   function render() {
@@ -104,7 +111,12 @@
       <div class="reader-actions">
         <a class="reader-go" href="${link}" target="_blank" rel="noopener noreferrer">Read the full story${item.source ? ` at ${esc(item.source)}` : ''} &rarr;</a>
         <button type="button" class="reader-share" id="readerShare">Copy link</button>
-      </div>`;
+      </div>
+      ${relatedOf(item).length ? `
+      <div class="reader-related">
+        <h3>Also covered by</h3>
+        <ul>${relatedOf(item).map((r) => `<li><a href="${CFB.safeUrl(r.link)}" target="_blank" rel="noopener noreferrer"><strong>${esc(r.source || 'Another outlet')}</strong> ${esc(r.title)}</a>${r.pubDate ? ` <span class="news-meta">${esc(timeAgo(r.pubDate))}</span>` : ''}</li>`).join('')}</ul>
+      </div>` : ''}`;
     const reader = el('newsReader');
     reader.hidden = false;
     document.body.classList.add('reader-open');
