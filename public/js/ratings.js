@@ -5,7 +5,7 @@
   const el = CFB.el;
   const esc = CFB.esc;
   const params = new URLSearchParams(location.search);
-  const TABS = ['ratings', 'odds', 'games', 'about'];
+  const TABS = ['ratings', 'odds', 'games', 'column', 'about'];
   const hashTab = location.hash.replace('#', '');
   const state = {
     tab: TABS.includes(hashTab) ? hashTab : 'ratings',
@@ -150,14 +150,67 @@
     }).join('');
   }
 
+  // Scrappy's weekly power rankings column (GET /api/power-rankings).
+  let column = null;
+  let columnLoading = false;
+  async function loadColumn() {
+    if (column || columnLoading) return;
+    columnLoading = true;
+    try {
+      column = await CFB.getJson(CFB.withSport('/api/power-rankings'));
+    } catch (err) {
+      column = { error: err.message };
+    }
+    columnLoading = false;
+    renderColumn();
+  }
+
+  function moveHtml(t) {
+    if (!t.lastWeek) return '<span class="power-move">new</span>';
+    const d = t.lastWeek - t.rank;
+    if (!d) return '<span class="power-move">&ndash;</span>';
+    return `<span class="power-move ${d > 0 ? 'up' : 'down'}">${d > 0 ? '&#9650;' : '&#9660;'} ${Math.abs(d)}</span>`;
+  }
+
+  function renderColumn() {
+    const box = el('columnBody');
+    if (!column) { box.innerHTML = '<p class="empty-note">Loading&hellip;</p>'; return; }
+    if (column.error || !column.available) {
+      box.innerHTML = `<p class="empty-note">${column.error ? `Couldn't load the power rankings: ${esc(column.error)}` : 'The power rankings start once games have been played.'}</p>`;
+      return;
+    }
+    const teams = (column.data && column.data.teams) || [];
+    const week = column.week ? new Date(`${column.week}T12:00:00Z`).toLocaleDateString([], { month: 'long', day: 'numeric' }) : '';
+    const mine = CFB.follows.ids();
+    box.innerHTML = `
+      <div class="power-head">
+        <img src="/img/scrappy-head.png" alt="" width="48" height="48">
+        <div>
+          <h2>${esc(column.headline || 'Power rankings')}</h2>
+          <p>${esc(column.body || '')}</p>
+          <p class="rank-foot">${week ? `Week of ${esc(week)}. ` : ''}Order from the Stat Scraps ratings; ${column.source === 'scrappy' ? 'words by Scrappy (AI), from the stats.' : 'notes from the stats.'}</p>
+        </div>
+      </div>
+      <ol class="power-list">${teams.map((t) => `
+        <li class="power-item${mine.has(String(t.id)) ? ' is-favorite-row' : ''}">
+          <div class="power-rank">${t.rank}${moveHtml(t)}</div>
+          <div>
+            <div class="power-team">${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" loading="lazy" data-fallback="hide">` : ''}<a class="team-link" href="${CFB.withSport(`/team.html?id=${encodeURIComponent(t.id)}`)}"><strong>${esc(t.name)}</strong></a><small>${esc([t.record, t.conference].filter(Boolean).join(' · '))}</small></div>
+            <p>${esc(t.blurb || '')}</p>
+          </div>
+        </li>`).join('')}</ol>`;
+  }
+
   function render() {
     TABS.forEach((t) => {
       el(`panel-${t}`).hidden = t !== state.tab;
       const btn = document.querySelector(`#ratingsTabs [data-tab="${t}"]`);
       btn.classList.toggle('active', t === state.tab);
       btn.setAttribute('aria-selected', t === state.tab ? 'true' : 'false');
+      if (t === state.tab && btn.scrollIntoView) btn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     });
-    el('ratingsBar').hidden = state.tab === 'about';
+    el('ratingsBar').hidden = state.tab === 'about' || state.tab === 'column';
+    if (state.tab === 'column') { loadColumn(); renderColumn(); }
     if (!data || !data.available) return;
     if (state.tab === 'ratings') renderTable('ratingsHead', 'ratingsBody');
     else if (state.tab === 'odds') renderTable('oddsHead', 'oddsBody');

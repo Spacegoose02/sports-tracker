@@ -164,3 +164,12 @@ test('placeholder (TBD) games are skipped', () => {
   assert.strictEqual(out.upcoming.length, 0);
   assert.strictEqual(out.gamesLeft, 0);
 });
+
+test('teams carry their last result and next game', () => {
+  const games = roundRobin().concat([game('d', 'a', null, null, { date: '2026-11-20T19:00Z' })]);
+  const out = r.buildRatings({ sport: 'cfb', season: 2026, games, directory: cfbDirectory(), model: r.MODELS.cfb, sims: 100 });
+  const a = out.teams.find((t) => t.id === 'a');
+  assert.strictEqual(a.lastGame.outcome, 'W');
+  assert.strictEqual(a.nextGame.opponentId, 'd');
+  assert.strictEqual(a.nextGame.home, false);
+});

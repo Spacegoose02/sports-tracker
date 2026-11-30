@@ -45,6 +45,7 @@
     <button class="tab-btn active" type="button" data-tab="ratings" role="tab" aria-selected="true">Ratings</button>
     <button class="tab-btn" type="button" data-tab="odds" role="tab" aria-selected="false">Projections</button>
     <button class="tab-btn" type="button" data-tab="games" role="tab" aria-selected="false">vs. Vegas</button>
+    <button class="tab-btn" type="button" data-tab="column" role="tab" aria-selected="false">Power rankings</button>
     <button class="tab-btn" type="button" data-tab="about" role="tab" aria-selected="false">About</button>
   </div>
   <div class="week-bar explorer-bar" id="ratingsBar">
@@ -72,6 +73,9 @@
   </section>
   <section id="panel-games" class="ratings-panel" hidden>
     <div class="ratings-games" id="gamesList"></div>
+  </section>
+  <section id="panel-column" class="ratings-panel power-column" hidden>
+    <div id="columnBody"><p class="empty-note">Loading&hellip;</p></div>
   </section>
   <section id="panel-about" class="ratings-panel ratings-about" hidden>
     <h2>How the ratings work</h2>
