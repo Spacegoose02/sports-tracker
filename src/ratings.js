@@ -493,6 +493,32 @@ function buildRatings({ sport, season, games, directory, fpi = new Map(), model,
     });
   });
 
+  // Each team's latest result and next game, for Scrappy's power rankings.
+  const lastGame = new Map(); const nextGame = new Map();
+  const ordered = games.filter((g) => realTeam(g.home) && realTeam(g.away))
+    .sort((a, b) => Date.parse(a.date || 0) - Date.parse(b.date || 0));
+  ordered.forEach((g) => {
+    [[g.home, g.away, true], [g.away, g.home, false]].forEach(([us, them, home]) => {
+      const id = String(us.id);
+      const brief = {
+        id: g.id,
+        date: g.date || null,
+        opponent: them.shortName || them.name || them.abbreviation || null,
+        opponentId: String(them.id),
+        opponentRank: them.curatedRank || null,
+        home,
+        neutral: !!g.neutralSite,
+        headline: g.headline || null,
+      };
+      if (g.status && g.status.completed) {
+        const ours = Number(us.score); const theirs = Number(them.score);
+        lastGame.set(id, { ...brief, score: `${ours}-${theirs}`, outcome: ours > theirs ? 'W' : ours < theirs ? 'L' : 'T' });
+      } else if (!nextGame.has(id) && g.status && g.status.state === 'pre') {
+        nextGame.set(id, brief);
+      }
+    });
+  });
+
   const teamsForSim = new Map(rated.map((t) => [t, directory.teams.get(t)]));
   const sim = simulate({
     games, fit, model, teams: teamsForSim, conferences: directory.conferences, divisions: directory.divisions, seed: hashString(`${sport}:${season}:${finished.length}`), sims,
@@ -517,6 +543,8 @@ function buildRatings({ sport, season, games, directory, fpi = new Map(), model,
       defenseRank: rankOf(fit.def.get(t), defList),
       sos: o.length ? round1(o.reduce((a, b) => a + b, 0) / o.length) : null,
       ...s,
+      lastGame: lastGame.get(t) || null,
+      nextGame: nextGame.get(t) || null,
       fpi: fpi.get(t) || null,
     };
   }).sort((a, b) => a.rank - b.rank);
