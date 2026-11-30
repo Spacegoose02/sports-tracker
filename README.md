@@ -353,6 +353,19 @@ every page, or `/account.html`) adds:
   scores too often), **close games** late in any game of a sport you
   follow a team in (a one-score game in the last quarter, half or period),
   and **upsets brewing** (a ranked team losing in the second half).
+- **Even more alerts, also opt-in:**
+  - **Top 10 upsets:** a final where a top 10 team lost to an unranked
+    team or one ranked at least five spots lower, in any game of a sport
+    you follow.
+  - **New rankings:** when a new AP poll or College Football Playoff
+    ranking comes out, with where your teams landed ("No. 12 Hokies (up
+    3)"), or the top three when none of them is ranked.
+  - **Line moves:** your team's point spread moves 3 points or more from
+    the opening line in the week before kickoff.
+  - **Recruiting:** each commitment, flip, decommitment, portal entry and
+    portal commitment for a college football team you follow, from the
+    Commitments tracker (needs `CFBD_API_KEY`). More than three at once
+    arrive as one summary.
 - **Calendar.** **Add to calendar** subscribes your phone's calendar to a
   private feed of every game for every team you follow
   (`/calendar/<key>.ics`). New games and kickoff changes update on their

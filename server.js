@@ -14,5 +14,8 @@ app.listen(PORT, () => {
   // Scrappy's daily recap, for accounts that turned it on.
   if (process.env.DAILY_RECAP !== 'false') app.locals.recapper.start();
   // Commitments and portal moves (needs CFBD_API_KEY; quiet without one).
-  if (process.env.RECRUITING_TRACKER !== 'false') recruitingTracker.start();
+  // Followers who turned on recruiting alerts hear about each move.
+  if (process.env.RECRUITING_TRACKER !== 'false') {
+    recruitingTracker.start({ onMoves: process.env.GAME_ALERTS !== 'false' ? alerts.recruitingAlerts : undefined });
+  }
 });
