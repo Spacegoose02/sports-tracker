@@ -1,0 +1,43 @@
+/* Recruiting tracker, portal filters and player profiles. */
+.recruit-live {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 0 0 12px; padding: 10px 14px;
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-sm, 8px);
+  font-size: 0.9rem;
+}
+.recruit-live.is-live { border-color: var(--live); background: var(--live-soft); }
+.recruit-live .live-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--live); flex: none;
+  animation: recruit-pulse 1.6s ease-in-out infinite;
+}
+@keyframes recruit-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .recruit-live .live-dot { animation: none; } }
+
+.recruit-link { color: inherit; text-decoration: none; }
+.recruit-link:hover, .recruit-link:focus-visible { text-decoration: underline; color: var(--accent); }
+
+.move-list { list-style: none; margin: 0; padding: 0; }
+.move-item {
+  display: grid; grid-template-columns: 9.5rem 1fr auto; gap: 10px; align-items: baseline;
+  padding: 10px 6px; border-bottom: 1px solid var(--border); font-size: 0.9rem;
+}
+.move-item .move-kind { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-dim); }
+.move-commit .move-kind, .move-portal_commit .move-kind { color: var(--win); }
+.move-flip .move-kind { color: var(--accent); }
+.move-decommit .move-kind, .move-portal_entry .move-kind { color: var(--loss); }
+.move-item .to-team { color: var(--win); font-weight: 600; }
+.profile-card .move-item { grid-template-columns: 1fr auto; }
+@media (max-width: 600px) {
+  .move-item { grid-template-columns: 1fr auto; }
+  .move-item .move-kind { grid-column: 1 / -1; }
+}
+
+.profile-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.profile-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius, 12px); padding: 14px 16px; }
+.profile-card .section-title { margin-top: 0; }
+.profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.profile-fact { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
+.profile-fact .dim { font-size: 0.75rem; }
+.profile-fact .to-team { color: var(--win); }
+.profile-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-links a { text-decoration: none; }

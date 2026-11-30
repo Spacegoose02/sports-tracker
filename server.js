@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const { createApp } = require('./src/app');
 const alerts = require('./src/alerts');
+const recruitingTracker = require('./src/recruiting-tracker');
 
 const PORT = process.env.PORT || 3000;
 const app = createApp();
@@ -12,4 +13,6 @@ app.listen(PORT, () => {
   if (process.env.GAME_ALERTS !== 'false') alerts.start();
   // Scrappy's daily recap, for accounts that turned it on.
   if (process.env.DAILY_RECAP !== 'false') app.locals.recapper.start();
+  // Commitments and portal moves (needs CFBD_API_KEY; quiet without one).
+  if (process.env.RECRUITING_TRACKER !== 'false') recruitingTracker.start();
 });

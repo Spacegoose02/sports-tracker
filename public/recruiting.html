@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/css/kids.css" />
 <link rel="stylesheet" href="/css/themes.css" />
 <link rel="stylesheet" href="/css/a11y.css" />
+<link rel="stylesheet" href="/css/recruiting.css" />
 <script src="/js/theme-boot.js"></script>
 <script src="/js/i18n.js"></script>
 <script src="/js/i18n-es.js"></script>
@@ -43,8 +44,10 @@
 </header>
 
 <main>
+  <div class="recruit-live" id="recruitLive" hidden></div>
   <div class="tab-bar" id="recruitTabs">
     <button class="tab-btn active" data-tab="news">News</button>
+    <button class="tab-btn" data-tab="tracker">Commitments</button>
     <button class="tab-btn" data-tab="portal">Transfer Portal</button>
     <button class="tab-btn" data-tab="players">Top Recruits</button>
     <button class="tab-btn" data-tab="teams">Class Rankings</button>
@@ -59,6 +62,27 @@
     <div class="news-list" id="recruitNews"><div class="empty-note">Loading&hellip;</div></div>
   </div>
 
+  <div class="tab-panel" id="tab-tracker">
+    <div class="week-bar recruit-filters">
+      <select id="trackerKind" aria-label="Kind of move">
+        <option value="">Every move</option>
+        <option value="commit">Commitments</option>
+        <option value="flip">Flips</option>
+        <option value="decommit">Decommitments</option>
+        <option value="portal_entry">Entered the portal</option>
+        <option value="portal_commit">Portal commitments</option>
+      </select>
+      <select id="trackerStars" aria-label="Minimum stars">
+        <option value="">Any rating</option>
+        <option value="5">5 stars</option>
+        <option value="4">4 stars and up</option>
+        <option value="3">3 stars and up</option>
+      </select>
+      <label class="check"><input type="checkbox" id="trackerMine" /> My teams</label>
+    </div>
+    <div id="trackerBody"><div class="empty-note">Loading&hellip;</div></div>
+  </div>
+
   <div class="tab-panel" id="tab-portal">
     <div class="week-bar recruit-filters">
       <label for="portalYear">Portal</label>
@@ -69,6 +93,19 @@
         <option value="">Everyone</option>
         <option value="open">Still available</option>
         <option value="committed">Committed</option>
+      </select>
+      <select id="portalStars" aria-label="Minimum stars">
+        <option value="">Any rating</option>
+        <option value="5">5 stars</option>
+        <option value="4">4 stars and up</option>
+        <option value="3">3 stars and up</option>
+        <option value="2">2 stars and up</option>
+      </select>
+      <select id="portalElig" aria-label="Eligibility"><option value="">Any eligibility</option></select>
+      <select id="portalSort" aria-label="Sort">
+        <option value="date">Newest first</option>
+        <option value="rating">Best rated first</option>
+        <option value="name">Name</option>
       </select>
       <label class="check"><input type="checkbox" id="portalMine" /> My teams</label>
     </div>
@@ -85,6 +122,12 @@
         <option value="">Everyone</option>
         <option value="open">Uncommitted</option>
         <option value="committed">Committed</option>
+      </select>
+      <select id="playersStars" aria-label="Minimum stars">
+        <option value="">Any rating</option>
+        <option value="5">5 stars</option>
+        <option value="4">4 stars and up</option>
+        <option value="3">3 stars and up</option>
       </select>
       <label class="check"><input type="checkbox" id="playersMine" /> My teams</label>
     </div>

@@ -799,4 +799,6 @@ module.exports = {
   addNotableGame,
   removeNotableGame,
   reorderNotableGames,
+  // The open database, for modules that keep their own tables.
+  connection: db,
 };
