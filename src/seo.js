@@ -24,6 +24,7 @@ const SPORT_PAGES = [
   { path: '/leaders.html', when: (s) => s.leaders },
   { path: '/stats.html', when: (s) => s.key === 'cfb' },
   { path: '/bowls.html', when: (s) => s.key === 'cfb' },
+  { path: '/conference.html', when: (s) => s.group === 'college' && s.standings !== false && s.teams !== false },
 ];
 const SITE_PAGES = ['/', '/brackets.html', '/race.html', '/recruiting.html', '/awards.html', '/player.html'];
 

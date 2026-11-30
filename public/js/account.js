@@ -105,6 +105,10 @@
     el('alertScore').checked = !!info.user.alertScore;
     el('alertClose').checked = !!info.user.alertClose;
     el('alertUpset').checked = !!info.user.alertUpset;
+    el('alertUpset10').checked = !!info.user.alertUpset10;
+    el('alertRankings').checked = !!info.user.alertRankings;
+    el('alertLine').checked = !!info.user.alertLine;
+    el('alertRecruiting').checked = !!info.user.alertRecruiting;
     renderFeed(info.feed);
     renderRecapSettings(info.user);
     loadRecap();
@@ -289,7 +293,7 @@
     location.href = '/';
   });
 
-  ['alertStart', 'alertEnd', 'alertScore', 'alertClose', 'alertUpset'].forEach((id) => {
+  ['alertStart', 'alertEnd', 'alertScore', 'alertClose', 'alertUpset', 'alertUpset10', 'alertRankings', 'alertLine', 'alertRecruiting'].forEach((id) => {
     el(id).addEventListener('change', async () => {
       try {
         await CFB.account.postJson('/api/account/me', { [id]: el(id).checked }, 'PATCH');

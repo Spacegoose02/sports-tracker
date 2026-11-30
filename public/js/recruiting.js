@@ -6,7 +6,7 @@
   const el = CFB.el;
   const esc = CFB.esc;
   const MAX_ROWS = 250;
-  const state = { status: null, newsTopic: 'all', news: null, portal: null, players: null, teams: null };
+  const state = { status: null, newsTopic: 'all', news: null, tracker: null, portal: null, players: null, teams: null, portalYear: null, playersYear: null };
 
   function timeAgo(iso) {
     if (!iso) return '';
@@ -20,6 +20,20 @@
 
   const stars = (n) => (n ? `<span class="stars" title="${esc(n)}-star">${'&#9733;'.repeat(Math.min(Number(n), 5))}</span>` : '');
   const rating = (r) => (r === null || r === undefined ? '' : esc(r < 1.5 ? r.toFixed(4) : r.toFixed(2)));
+  const minStars = (row, min) => !min || (Number(row.stars) || 0) >= Number(min);
+
+  // Recruit and portal player profile links.
+  function recruitHref(r, year) {
+    const q = new URLSearchParams({ kind: 'recruit', year: String(year || r.year || '') });
+    if (r.id) q.set('id', r.id);
+    q.set('name', r.name);
+    return `/recruit.html?${q.toString()}`;
+  }
+  function portalHref(p, year) {
+    const q = new URLSearchParams({ kind: 'portal', year: String(year || ''), name: p.name });
+    if (p.origin) q.set('from', p.origin);
+    return `/recruit.html?${q.toString()}`;
+  }
   const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
 
   // ---- Followed teams ----------------------------------------------------
@@ -42,7 +56,7 @@
   }
 
   // ---- Tabs ----------------------------------------------------------------
-  const loaders = { news: loadNews, portal: loadPortal, players: loadPlayers, teams: loadTeams };
+  const loaders = { news: loadNews, tracker: loadTracker, portal: loadPortal, players: loadPlayers, teams: loadTeams };
   function showTab(tab) {
     document.querySelectorAll('#recruitTabs .tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
@@ -69,6 +83,13 @@
     const positions = [...new Set(rows.map((r) => r.position).filter(Boolean))].sort();
     select.innerHTML = '<option value="">All positions</option>' + positions.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
     if (positions.includes(keep)) select.value = keep;
+  }
+
+  function fillEligibility(select, rows) {
+    const keep = select.value;
+    const values = [...new Set(rows.map((r) => r.eligibility).filter(Boolean))].sort();
+    select.innerHTML = '<option value="">Any eligibility</option>' + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    if (values.includes(keep)) select.value = keep;
   }
 
   async function fetchData(kind, yearSelect) {
@@ -115,6 +136,82 @@
         </a>`).join('');
   }
 
+  // ---- Commitment tracker ----------------------------------------------------
+  const MOVE_LABELS = {
+    commit: 'Committed',
+    flip: 'Flipped',
+    decommit: 'Decommitted',
+    portal_entry: 'Entered the portal',
+    portal_commit: 'Portal commitment',
+  };
+
+  function windowLine(w, live) {
+    if (!w) return '';
+    const start = new Date(w.start);
+    const end = new Date(new Date(w.end).getTime() - 1);
+    const day = (d) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    if (live) return `${w.label} is live through ${day(end)}`;
+    return `${w.label} opens ${day(start)}`;
+  }
+
+  function renderLiveBanner(status) {
+    const box = el('recruitLive');
+    if (!status || (!status.live && !status.next)) { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.toggle('is-live', !!status.live);
+    box.innerHTML = status.live
+      ? `<span class="live-dot" aria-hidden="true"></span><strong>${esc(windowLine(status.live, true))}.</strong> Commitments and portal moves update here every few minutes.`
+      : `<strong>${esc(windowLine(status.next, false))}.</strong> The Commitments tab goes live then.`;
+  }
+
+  async function loadTracker() {
+    const body = el('trackerBody');
+    if (!state.status.cfbd) { body.innerHTML = needsKeyHtml(); state.tracker = []; return; }
+    try {
+      const data = await CFB.getJson('/api/recruiting/moves?limit=300');
+      state.tracker = data.moves || [];
+      renderLiveBanner(data);
+      renderTracker();
+    } catch (err) {
+      state.tracker = null;
+      body.innerHTML = `<div class="empty-note">Could not load commitments: ${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderTracker() {
+    if (!state.tracker) return;
+    const kind = el('trackerKind').value;
+    const starFloor = el('trackerStars').value;
+    const mineOnly = el('trackerMine').checked;
+    const names = followNames();
+    const mine = (m) => isMySchool(m.toTeam, names) || isMySchool(m.fromTeam, names);
+    const rows = state.tracker.filter((m) => (!kind || m.kind === kind) && minStars(m, starFloor) && (!mineOnly || mine(m)));
+    if (!rows.length) {
+      el('trackerBody').innerHTML = `<div class="empty-note">${state.tracker.length
+        ? (mineOnly && !names.length ? 'Follow teams from their team pages to filter by them.' : 'No moves match.')
+        : 'No moves yet. The tracker checks CollegeFootballData.com every few hours (every half hour while signing day or the portal window is live) and lists each new commitment, flip, decommitment and portal move here.'}</div>`;
+      return;
+    }
+    el('trackerBody').innerHTML = `<ul class="move-list">${rows.slice(0, MAX_ROWS).map((m) => {
+      const href = m.profile === 'portal' ? portalHref({ name: m.name, origin: m.fromTeam }, m.year) : recruitHref({ name: m.name }, m.year);
+      let path;
+      if (m.kind === 'commit') path = `to <span class="to-team">${esc(m.toTeam)}</span>`;
+      else if (m.kind === 'flip') path = `from ${esc(m.fromTeam)} to <span class="to-team">${esc(m.toTeam)}</span>`;
+      else if (m.kind === 'decommit') path = `from ${esc(m.fromTeam)}`;
+      else if (m.kind === 'portal_entry') path = `from ${esc(m.fromTeam || '')}`;
+      else path = `${esc(m.fromTeam || '')} to <span class="to-team">${esc(m.toTeam)}</span>`;
+      const detail = [m.position, m.rank ? `No. ${m.rank} in ${m.year}` : null, m.school, m.hometown].filter(Boolean).map(esc).join(' &middot; ');
+      return `<li class="move-item move-${esc(m.kind)}${mine(m) ? ' is-favorite-row' : ''}">
+        <span class="move-kind">${esc(MOVE_LABELS[m.kind] || m.kind)}</span>
+        <div class="move-body">
+          <a class="recruit-link" href="${href}"><strong>${esc(m.name)}</strong></a> ${stars(m.stars)} ${path}
+          ${detail ? `<div class="dim">${detail}</div>` : ''}
+        </div>
+        <span class="news-time">${timeAgo(m.detectedAt)}</span>
+      </li>`;
+    }).join('')}</ul>`;
+  }
+
   // ---- Transfer portal -------------------------------------------------------
   async function loadPortal() {
     const body = el('portalBody');
@@ -123,7 +220,9 @@
     try {
       const data = await fetchData('portal', el('portalYear'));
       state.portal = data.items || [];
+      state.portalYear = data.year;
       fillPositions(el('portalPos'), state.portal);
+      fillEligibility(el('portalElig'), state.portal);
       renderPortal();
     } catch (err) {
       state.portal = null;
@@ -137,15 +236,22 @@
     const pos = el('portalPos').value;
     const status = el('portalStatus').value;
     const mineOnly = el('portalMine').checked;
+    const starFloor = el('portalStars').value;
+    const elig = el('portalElig').value;
+    const sort = el('portalSort').value;
     const names = followNames();
     const rows = state.portal.filter((p) => {
       if (pos && p.position !== pos) return false;
+      if (!minStars(p, starFloor)) return false;
+      if (elig && p.eligibility !== elig) return false;
       if (status === 'open' && p.destination) return false;
       if (status === 'committed' && !p.destination) return false;
       if (mineOnly && !isMySchool(p.origin, names) && !isMySchool(p.destination, names)) return false;
       if (q && ![p.name, p.origin, p.destination].some((v) => v && v.toLowerCase().includes(q))) return false;
       return true;
     });
+    if (sort === 'rating') rows.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.stars || 0) - (a.stars || 0));
+    else if (sort === 'name') rows.sort((a, b) => String(a.name).localeCompare(String(b.name)));
     const committed = state.portal.filter((p) => p.destination).length;
     const header = `<div class="recruit-count">${state.portal.length.toLocaleString()} players in the portal &middot; ${committed.toLocaleString()} committed &middot; showing ${Math.min(rows.length, MAX_ROWS).toLocaleString()}${rows.length > MAX_ROWS ? ` of ${rows.length.toLocaleString()}` : ''}</div>`;
     if (!rows.length) {
@@ -158,7 +264,7 @@
         <tbody>${rows.slice(0, MAX_ROWS).map((p) => {
           const mine = isMySchool(p.origin, names) || isMySchool(p.destination, names);
           return `<tr class="${mine ? 'is-favorite-row' : ''}">
-            <td><strong>${esc(p.name)}</strong></td>
+            <td><a class="recruit-link" href="${portalHref(p, state.portalYear)}"><strong>${esc(p.name)}</strong></a></td>
             <td>${esc(p.position || '')}</td>
             <td>${esc(p.origin || '')}</td>
             <td>${p.destination ? `<span class="to-team">${esc(p.destination)}</span>` : '<span class="dim">Available</span>'}</td>
@@ -178,6 +284,7 @@
     try {
       const data = await fetchData('players', el('playersYear'));
       state.players = data.items || [];
+      state.playersYear = data.year;
       fillPositions(el('playersPos'), state.players);
       renderPlayers();
     } catch (err) {
@@ -192,9 +299,11 @@
     const pos = el('playersPos').value;
     const status = el('playersStatus').value;
     const mineOnly = el('playersMine').checked;
+    const starFloor = el('playersStars').value;
     const names = followNames();
     const rows = state.players.filter((r) => {
       if (pos && r.position !== pos) return false;
+      if (!minStars(r, starFloor)) return false;
       if (status === 'open' && r.committedTo) return false;
       if (status === 'committed' && !r.committedTo) return false;
       if (mineOnly && !isMySchool(r.committedTo, names)) return false;
@@ -211,7 +320,7 @@
         <tbody>${rows.slice(0, MAX_ROWS).map((r) => `
           <tr class="${isMySchool(r.committedTo, names) ? 'is-favorite-row' : ''}">
             <td class="rank-cell">${esc(r.rank || '')}</td>
-            <td><strong>${esc(r.name)}</strong></td>
+            <td><a class="recruit-link" href="${recruitHref(r, state.playersYear)}"><strong>${esc(r.name)}</strong></a></td>
             <td>${esc(r.position || '')}</td>
             <td>${esc(r.school || '')}${r.city || r.state ? `<div class="dim">${esc([r.city, r.state].filter(Boolean).join(', '))}</div>` : ''}</td>
             <td>${stars(r.stars)} ${rating(r.rating)}</td>
@@ -256,8 +365,9 @@
       el('recruitNewsFilter').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
       renderNews();
     });
-    ['portalSearch', 'portalPos', 'portalStatus', 'portalMine'].forEach((id) => el(id).addEventListener('input', renderPortal));
-    ['playersSearch', 'playersPos', 'playersStatus', 'playersMine'].forEach((id) => el(id).addEventListener('input', renderPlayers));
+    ['trackerKind', 'trackerStars', 'trackerMine'].forEach((id) => el(id).addEventListener('input', renderTracker));
+    ['portalSearch', 'portalPos', 'portalStatus', 'portalStars', 'portalElig', 'portalSort', 'portalMine'].forEach((id) => el(id).addEventListener('input', renderPortal));
+    ['playersSearch', 'playersPos', 'playersStatus', 'playersStars', 'playersMine'].forEach((id) => el(id).addEventListener('input', renderPlayers));
     [['portalYear', loadPortal], ['playersYear', loadPlayers], ['teamsYear', loadTeams]].forEach(([id, fn]) => {
       el(id).addEventListener('change', () => { el(id).dataset.touched = '1'; fn(); });
     });
@@ -272,6 +382,7 @@
       state.status = { cfbd: false, defaultYear: new Date().getFullYear() };
     }
     el('sourceNote').textContent = `College Football · Class of ${state.status.defaultYear}`;
+    renderLiveBanner(state.status);
     ['portalYear', 'playersYear', 'teamsYear'].forEach((id) => fillYears(el(id), state.status.defaultYear));
     wire();
     window.addEventListener('hashchange', () => {
@@ -279,7 +390,12 @@
       if (loaders[tab]) showTab(tab);
     });
     const start = location.hash.replace('#', '');
-    showTab(loaders[start] ? start : 'news');
+    // While signing day or the portal window is live, open on the tracker
+    // and keep it fresh.
+    showTab(loaders[start] ? start : (state.status.live && state.status.cfbd ? 'tracker' : 'news'));
+    if (state.status.live && state.status.cfbd) {
+      setInterval(() => { if (!document.hidden) loadTracker(); }, 2 * 60 * 1000);
+    }
   }
 
   init();
