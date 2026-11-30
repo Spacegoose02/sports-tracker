@@ -9,6 +9,7 @@ const scorecard = require('../scorecard');
 const matchup = require('../matchup');
 const lines = require('../lines');
 const recruiting = require('../recruiting');
+const recruitingTracker = require('../recruiting-tracker');
 const race = require('../race');
 const f1 = require('../f1');
 const awards = require('../awards');
@@ -16,6 +17,7 @@ const search = require('../search');
 const home = require('../home');
 const teamstats = require('../teamstats');
 const overrides = require('../overrides');
+const conferences = require('../conferences');
 const { buildNotableFeed } = require('../notable');
 const { isSafeId } = require('../security');
 const { getSport, DEFAULT_SPORT, SPORT_GROUPS, publicSportList } = require('../sports');
@@ -196,6 +198,32 @@ router.get('/standings', async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(502).json({ error: 'Could not load standings', detail: err.message });
+  }
+});
+
+// Conference hubs (src/conferences.js): the directory, and one
+// conference's standings, games, title race and news filter key.
+router.get('/conferences', async (req, res) => {
+  try {
+    if (!req.sport.standings || req.sport.teams === false) return res.json({ sport: req.sport.key, conferences: [] });
+    const group = /^\d{1,4}$/.test(String(req.query.group || '')) ? Number(req.query.group) : undefined;
+    res.json({ sport: req.sport.key, conferences: await conferences.listConferences(req.sport, { group }) });
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load conferences', detail: err.message });
+  }
+});
+
+router.get('/conference', async (req, res) => {
+  try {
+    const conf = String(req.query.conf || '').trim().slice(0, 80);
+    if (!conf) return res.status(400).json({ error: 'conf is required' });
+    if (!req.sport.standings || req.sport.teams === false) return res.status(404).json({ error: 'This sport has no conferences' });
+    const group = /^\d{1,4}$/.test(String(req.query.group || '')) ? Number(req.query.group) : undefined;
+    const data = await conferences.getConference(req.sport, { conf, group });
+    if (!data) return res.status(404).json({ error: 'Unknown conference' });
+    res.json({ ...data, games: overrides.applyToGames(data.games, req.sport.key) });
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load the conference', detail: err.message });
   }
 });
 
@@ -535,7 +563,8 @@ router.get('/lines', async (req, res) => {
 // come from CollegeFootballData.com and need CFBD_API_KEY (free).
 
 router.get('/recruiting/status', (req, res) => {
-  res.json({ cfbd: recruiting.hasCfbd(), defaultYear: recruiting.defaultYear() });
+  const { live, next } = recruitingTracker.windowStatus();
+  res.json({ cfbd: recruiting.hasCfbd(), defaultYear: recruiting.defaultYear(), live, next });
 });
 
 router.get('/recruiting/news', async (req, res) => {
@@ -572,5 +601,59 @@ function recruitingRoute(path, loader, label) {
 recruitingRoute('/recruiting/portal', recruiting.getPortal, 'the transfer portal');
 recruitingRoute('/recruiting/players', recruiting.getRecruits, 'recruits');
 recruitingRoute('/recruiting/teams', recruiting.getClassRankings, 'class rankings');
+
+// Commitments, flips, decommitments and portal moves the tracker has seen,
+// newest first, plus whether a signing period or portal window is live.
+router.get('/recruiting/moves', (req, res) => {
+  const { live, next } = recruitingTracker.windowStatus();
+  const kind = typeof req.query.kind === 'string' ? req.query.kind : undefined;
+  res.json({
+    cfbd: recruiting.hasCfbd(),
+    live,
+    next,
+    moves: recruitingTracker.listMoves({ kind, limit: req.query.limit }),
+  });
+});
+
+// One team's recruiting: its class (with class rank), portal arrivals and
+// departures, and the tracker's recent moves for it. `team` is the CFBD
+// school name ("Virginia Tech") or the ESPN name ("Virginia Tech Hokies").
+router.get('/recruiting/team', async (req, res) => {
+  if (!recruiting.hasCfbd()) {
+    return res.status(503).json({ error: 'Add a free CollegeFootballData.com API key as CFBD_API_KEY to turn this on.', needsKey: true });
+  }
+  const team = typeof req.query.team === 'string' ? req.query.team.trim().slice(0, 80) : '';
+  if (!team) return res.status(400).json({ error: 'Say which team' });
+  const year = req.query.year === undefined ? recruiting.defaultYear() : recruiting.validYear(req.query.year);
+  if (!year) return res.status(400).json({ error: 'Invalid year' });
+  try {
+    return res.json(await recruitingTracker.getTeamRecruiting(team, year));
+  } catch (err) {
+    return res.status(502).json({ error: 'Could not load recruiting for this team', detail: err.message });
+  }
+});
+
+// One recruit or portal player: ratings, hometown, commitment, portal
+// history, moves the tracker saw and recent headlines.
+router.get('/recruiting/profile', async (req, res) => {
+  if (!recruiting.hasCfbd()) {
+    return res.status(503).json({ error: 'Add a free CollegeFootballData.com API key as CFBD_API_KEY to turn this on.', needsKey: true });
+  }
+  const kind = req.query.kind === 'portal' ? 'portal' : 'recruit';
+  const year = req.query.year === undefined ? recruiting.defaultYear() : recruiting.validYear(req.query.year);
+  if (!year) return res.status(400).json({ error: 'Invalid year' });
+  const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : undefined);
+  const id = clean(req.query.id);
+  const name = clean(req.query.name);
+  if (!id && !name) return res.status(400).json({ error: 'Say which player' });
+  if (kind === 'portal' && !name) return res.status(400).json({ error: 'Say which player' });
+  try {
+    const profile = await recruitingTracker.getProfile({ kind, year, id, name, from: clean(req.query.from) });
+    if (!profile) return res.status(404).json({ error: 'No player by that name in this class or portal year.' });
+    return res.json({ kind, year, ...profile });
+  } catch (err) {
+    return res.status(502).json({ error: 'Could not load this player', detail: err.message });
+  }
+});
 
 module.exports = router;

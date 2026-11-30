@@ -69,6 +69,24 @@ always pinned at the top.
   `CFBD_API_KEY` (get one at https://collegefootballdata.com/key). Without
   a key those tabs explain how to add one. Rows for teams you follow are
   highlighted, and each tab can be filtered to them.
+  - **Commitments** lists every commitment, flip, decommitment, portal
+    entry and portal commitment as it happens. CFBD doesn't date these, so
+    the server keeps a snapshot and records each change it sees: every 4
+    hours normally, and every 30 minutes while the early signing period,
+    National Signing Day or the January portal window is live. A banner
+    shows the next window, and during one the page opens on this tab and
+    refreshes itself. The first check only takes the snapshot, so moves
+    start showing from the second.
+  - The portal can be filtered by position, star rating, eligibility and
+    status, and sorted by date or rating. Top Recruits filters by stars too.
+  - Every name opens a **profile** (`/recruit.html`): ratings, rank,
+    hometown, high school, commitment, portal history (with the player's
+    high school ranking found for transfers), the moves the tracker saw,
+    recent headlines, and links out to On3 and 247Sports for NIL values
+    and predictions, which aren't free data.
+  - `/api/recruiting/team?team=Virginia%20Tech` returns one team's class
+    (with class rank and average rating), portal arrivals and departures,
+    and the tracker's recent moves for it, for the team page.
 
 ### Also in this version
 
@@ -250,8 +268,10 @@ Videos) is now at `/scores?sport=...`; `/index.html` still works too.
 
 A sport picker at the top of every page is split into sections:
 
-- **College**: College Football (the default), men's college basketball,
-  **college baseball** and **men's and women's college soccer**
+- **College**: College Football (the default), men's and **women's
+  college basketball**, college baseball, **college softball**, men's and
+  women's college soccer, **women's college volleyball** and **men's and
+  women's college hockey**
 - **Pro**: NFL, NBA, MLB, NHL, WNBA, the Premier League, MLS and the
   Champions League
 - **Racing**: NASCAR and Formula 1
@@ -259,7 +279,8 @@ A sport picker at the top of every page is split into sections:
 - **Golf**: the PGA Tour
 
 The home page's league chips use the same sections. Every page and API
-route takes `?sport=` (`cfb`, `mcbb`, `cbase`, `msoc`, `wsoc`, `nfl`,
+route takes `?sport=` (`cfb`, `mcbb`, `wcbb`, `cbase`, `csoft`, `msoc`,
+`wsoc`, `wvb`, `mchky`, `wchky`, `nfl`,
 `nba`, `mlb`, `nhl`, `wnba`, `epl`, `mls`, `ucl`, `ufc`, `nascar`, `f1`,
 `golf`), so links are shareable, and the last sport you
 picked is remembered in your browser. Leaving `sport` off means college
@@ -267,7 +288,8 @@ football, so existing bookmarks and the Dynacat widget keep working.
 
 - Football (CFB, NFL) pages through weeks; the others page through days,
   and Upcoming shows the next seven days.
-- Rankings only appear for leagues with polls (CFB and college hoops).
+- Rankings only appear for leagues with polls (CFB and men's and women's
+  college hoops).
 - Standings show the columns each league uses (conference record for
   college, win % and games back for the NBA/MLB, points for the NHL).
 - The live field diagram is football-only; live baseball games show the
@@ -288,6 +310,17 @@ football, so existing bookmarks and the Dynacat widget keep working.
   pages and news for NCAA Division I. Overtime periods read OT1/OT2 and
   ranks show on game cards; ESPN publishes no standings, polls or leaders
   for it, so those tabs are hidden.
+- **Women's college basketball** (`wcbb`) works like the men's game but
+  in four quarters, with AP / coaches polls, stat leaders and the NCAA
+  women's tournament bracket on the playoff hub.
+- **College softball** (`csoft`) uses baseball's live count, outs and
+  runners over seven innings.
+- **College volleyball** (`wvb`) scores in sets won, with each set's points
+  in the line score.
+- **College hockey** (`mchky`, `wchky`) plays three periods like the NHL,
+  with conference standings.
+- ESPN has no polls or stat leaders for softball, volleyball or college
+  hockey, so those tabs are hidden.
 - **Formula 1** (`f1`) lists race weekends like NASCAR, and the **PGA
   Tour** (`golf`) lists tournaments with the top of the leaderboard and
   each player's score to par.
@@ -296,6 +329,14 @@ football, so existing bookmarks and the Dynacat widget keep working.
   method once it's over), and each NASCAR race shows the top 10 of the
   running order. The home page covers the last 30 days and the next 60;
   Upcoming shows the next 60. They have no team pages, follows or standings.
+- **Conference hubs** (`/conference.html?sport=cfb&conf=SEC`): one page
+  per conference for every college sport with standings, with the
+  standings, this week's games split into conference and non-conference,
+  the title race (college football) and conference news. Without `conf`
+  it lists every conference; conference names on the Standings page link
+  to their hub, and "Conferences" is in the More menu. APIs:
+  `/api/conferences?sport=` and `/api/conference?sport=&conf=` (abbreviation
+  or full name; `group=81` for FCS).
 - To add a league ESPN covers, add one entry to `src/sports.js`.
 
 ## Following teams
@@ -338,6 +379,19 @@ every page, or `/account.html`) adds:
   scores too often), **close games** late in any game of a sport you
   follow a team in (a one-score game in the last quarter, half or period),
   and **upsets brewing** (a ranked team losing in the second half).
+- **Even more alerts, also opt-in:**
+  - **Top 10 upsets:** a final where a top 10 team lost to an unranked
+    team or one ranked at least five spots lower, in any game of a sport
+    you follow.
+  - **New rankings:** when a new AP poll or College Football Playoff
+    ranking comes out, with where your teams landed ("No. 12 Hokies (up
+    3)"), or the top three when none of them is ranked.
+  - **Line moves:** your team's point spread moves 3 points or more from
+    the opening line in the week before kickoff.
+  - **Recruiting:** each commitment, flip, decommitment, portal entry and
+    portal commitment for a college football team you follow, from the
+    Commitments tracker (needs `CFBD_API_KEY`). More than three at once
+    arrive as one summary.
 - **Calendar.** **Add to calendar** subscribes your phone's calendar to a
   private feed of every game for every team you follow
   (`/calendar/<key>.ics`). New games and kickoff changes update on their
@@ -861,6 +915,9 @@ BingeBandit's Sports data settings instead.
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | *(generated)* | Web push keys. Left unset, a pair is generated once and saved as `vapid.json` in the data folder |
 | `VAPID_SUBJECT` | `mailto:admin@localhost` | Contact address push services see; use your email |
 | `GAME_ALERTS` | *(on)* | Set to `false` to stop checking scores for game alerts |
+| `RECRUITING_TRACKER` | *(on with `CFBD_API_KEY`)* | Set to `false` to stop checking for commitments and portal moves |
+| `RECRUITING_POLL_MINUTES` / `RECRUITING_LIVE_POLL_MINUTES` | `240` / `30` | How often the commitment tracker checks CFBD (two calls each time), normally and during signing periods and the portal window. Lower them if your CFBD tier allows more calls |
+| `RECRUITING_WINDOWS_JSON` | *(built in)* | Replaces the signing and portal windows: a JSON array of `{"kind":"signing"\|"portal","label","start","end"}` with ISO dates |
 | `ANTHROPIC_API_KEY` | *(unset: Scrappy off)* | Turns on Scrappy, the AI sports chat bubble (see [Ask Scrappy](#ask-scrappy-ai-chat)) |
 | `SCRAPPY_MODEL` | `claude-opus-5-5` | Claude model Scrappy uses |
 | `OLLAMA_URL` | *(unset)* | Runs Scrappy on an Ollama server instead of Claude, e.g. `http://192.168.1.10:11434` or `https://ollama.com` |

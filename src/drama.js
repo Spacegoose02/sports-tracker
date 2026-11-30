@@ -2,8 +2,11 @@
 // and the game alerts (close-game and upset alerts). Mirrors gameDrama in
 // public/js/shared.js, which tags cards on the Scores page.
 
-const REG_PERIODS = { cfb: 4, nfl: 4, nba: 4, wnba: 4, mcbb: 2, nhl: 3, mlb: 9, cbase: 9, epl: 2, mls: 2, ucl: 2, msoc: 2, wsoc: 2 };
-const CLOSE_MARGIN = { cfb: 8, nfl: 8, nba: 6, wnba: 6, mcbb: 6, nhl: 1, mlb: 2, cbase: 2, epl: 1, mls: 1, ucl: 1, msoc: 1, wsoc: 1 };
+const REG_PERIODS = { cfb: 4, nfl: 4, nba: 4, wnba: 4, mcbb: 2, nhl: 3, mlb: 9, cbase: 9, epl: 2, mls: 2, ucl: 2, msoc: 2, wsoc: 2, wcbb: 4, csoft: 7, wvb: 5, mchky: 3, wchky: 3 };
+const CLOSE_MARGIN = { cfb: 8, nfl: 8, nba: 6, wnba: 6, mcbb: 6, nhl: 1, mlb: 2, cbase: 2, epl: 1, mls: 1, ucl: 1, msoc: 1, wsoc: 1, wcbb: 6, csoft: 2, wvb: 1, mchky: 1, wchky: 1 };
+
+// Innings where a baseball-kind game counts as "late".
+const BASEBALL_LATE = { mlb: 7, cbase: 7, csoft: 5 };
 
 function rankOf(team) {
   const r = team && Number(team.curatedRank);
@@ -33,8 +36,9 @@ function liveFacts(game, sport) {
     upsetVictim: upset ? trailing.team : null,
     lateness: overtime ? 1.1 : Math.min(1, period / regulation),
     // The last period of regulation (4th quarter, 2nd half, 3rd period,
-    // 9th inning... baseball counts from the 7th) or overtime.
-    final: overtime || period >= (sport === 'mlb' || sport === 'cbase' ? 7 : regulation),
+    // 9th inning... baseball counts from the 7th, softball from the 5th) or
+    // overtime.
+    final: overtime || period >= (BASEBALL_LATE[sport] || regulation),
   };
 }
 

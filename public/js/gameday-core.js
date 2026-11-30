@@ -11,8 +11,9 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const FAMILY = {
     cfb: 'football', nfl: 'football',
-    nba: 'basketball', mcbb: 'basketball', wnba: 'basketball',
-    mlb: 'baseball', cbase: 'baseball', nhl: 'hockey',
+    nba: 'basketball', mcbb: 'basketball', wcbb: 'basketball', wnba: 'basketball',
+    mlb: 'baseball', cbase: 'baseball', csoft: 'baseball',
+    nhl: 'hockey', mchky: 'hockey', wchky: 'hockey',
     epl: 'soccer', mls: 'soccer', ucl: 'soccer', msoc: 'soccer', wsoc: 'soccer',
   };
   const family = (sportKey) => FAMILY[sportKey] || null;

@@ -169,6 +169,13 @@ addColumn('users', 'recap_tz', "TEXT NOT NULL DEFAULT 'America/New_York'");
 addColumn('users', 'alert_score', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'alert_close', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'alert_upset', 'INTEGER NOT NULL DEFAULT 0');
+// More opt-in alerts: a new AP or CFP poll, a followed team's line moving
+// 3+ points, commitments and portal moves for followed college football
+// teams, and a top 10 team losing to an unranked or much lower team.
+addColumn('users', 'alert_rankings', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'alert_line', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'alert_recruiting', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'alert_upset10', 'INTEGER NOT NULL DEFAULT 0');
 
 // SSO logins: user_sso_links holds every one, with what the provider said
 // about the person when it was linked, so the account page and Admin can
@@ -446,6 +453,10 @@ function updateUser(userId, fields) {
     alertScore: 'alert_score',
     alertClose: 'alert_close',
     alertUpset: 'alert_upset',
+    alertRankings: 'alert_rankings',
+    alertLine: 'alert_line',
+    alertRecruiting: 'alert_recruiting',
+    alertUpset10: 'alert_upset10',
     recapEnabled: 'recap_enabled',
     recapTime: 'recap_time',
     recapTz: 'recap_tz',
@@ -539,16 +550,28 @@ function pushSubscriptionsForUser(userId) {
     .map((r) => ({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }));
 }
 
-const ALERT_COLUMNS = { start: 'alert_start', end: 'alert_end', score: 'alert_score', close: 'alert_close', upset: 'alert_upset' };
+const ALERT_COLUMNS = {
+  start: 'alert_start',
+  end: 'alert_end',
+  score: 'alert_score',
+  close: 'alert_close',
+  upset: 'alert_upset',
+  rankings: 'alert_rankings',
+  line: 'alert_line',
+  recruiting: 'alert_recruiting',
+  upset10: 'alert_upset10',
+};
+// Alerts about any game or the whole sport, not one team's game.
+const SPORT_WIDE = new Set(['close', 'upset', 'upset10', 'rankings', 'recruiting']);
 
-// Push subscriptions of users who want this kind of alert ('start', 'end',
-// 'score', 'close' or 'upset'). Team alerts go to followers of either team;
-// 'close' and 'upset' cover any game, so they go to everyone who follows at
-// least one team in that sport.
+// Push subscriptions of users who want this kind of alert (a key of
+// ALERT_COLUMNS). Team alerts go to followers of either team; sport-wide
+// ones go to everyone who follows at least one team in that sport (the
+// rankings and recruiting alerts narrow that down to each person's teams).
 function alertRecipients(sport, teamIds, kind) {
   const column = ALERT_COLUMNS[kind];
   if (!column) return [];
-  if (kind === 'close' || kind === 'upset') {
+  if (SPORT_WIDE.has(kind)) {
     return db.prepare(`
       SELECT DISTINCT p.endpoint, p.p256dh, p.auth, u.id AS user_id
       FROM push_subscriptions p
@@ -569,6 +592,12 @@ function alertRecipients(sport, teamIds, kind) {
 
 function alertSent(sport, gameId, kind) {
   return !!db.prepare('SELECT 1 FROM alerts_sent WHERE sport = ? AND game_id = ? AND kind = ?').get(sport, String(gameId), kind);
+}
+
+// Whether this kind of alert was ever sent for a sport (so the first poll
+// seen after an install stays quiet).
+function anyAlertSent(sport, kind) {
+  return !!db.prepare('SELECT 1 FROM alerts_sent WHERE sport = ? AND kind = ? LIMIT 1').get(sport, kind);
 }
 
 // Returns true only for the first caller, so an alert goes out once.
@@ -788,6 +817,7 @@ module.exports = {
   pushSubscriptionsForUser,
   alertRecipients,
   alertSent,
+  anyAlertSent,
   markAlertSent,
   listNotableGames,
   listUserNotableGames,
@@ -799,4 +829,6 @@ module.exports = {
   addNotableGame,
   removeNotableGame,
   reorderNotableGames,
+  // The open database, for modules that keep their own tables.
+  connection: db,
 };
