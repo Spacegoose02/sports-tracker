@@ -29,6 +29,15 @@ function baseFor(sportKey) {
   return `${SITE_ROOT}/${sportConfig(sportKey).path}`;
 }
 
+// ESPN's "core" API (sports.core.api.espn.com) has what the site API
+// doesn't: coaches by season, power index. Its league path puts
+// "leagues/" before the league ("football/leagues/college-football").
+const CORE_ROOT = 'https://sports.core.api.espn.com/v2/sports';
+function coreBaseFor(sportKey) {
+  const [sportPath, league] = sportConfig(sportKey).path.split('/');
+  return `${CORE_ROOT}/${sportPath}/leagues/${league}`;
+}
+
 async function fetchJson(url) {
   const res = await fetch(url, { timeout: 10000 });
   if (!res.ok) {
@@ -467,7 +476,18 @@ async function getTeamSchedule(teamId, season, sport) {
   const key = `espn:${cfg.key}:teamschedule:${teamId}:${season || 'current'}`;
   return cache.getOrFetch(key, async () => {
     const json = await fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/schedule?${params.toString()}`);
-    const events = json.events || [];
+    let events = json.events || [];
+    // Football's team schedule only lists the regular season unless asked,
+    // so bowls and playoff games are fetched separately and added on.
+    if (cfg.schedule === 'week') {
+      const post = new URLSearchParams(params);
+      post.set('seasontype', 3);
+      if (!post.has('season') && json.season && json.season.year) post.set('season', json.season.year);
+      const extra = await fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/schedule?${post.toString()}`).catch(() => null);
+      const seen = new Set(events.map((e) => String(e.id)));
+      ((extra && extra.events) || []).forEach((e) => { if (!seen.has(String(e.id))) events = events.concat(e); });
+      events.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    }
     return {
       teamId,
       season: json.season && json.season.year,
@@ -962,6 +982,9 @@ function parseNews(json) {
 }
 
 module.exports = {
+  fetchJson,
+  baseFor,
+  coreBaseFor,
   getNews,
   getTeams,
   parseNews,

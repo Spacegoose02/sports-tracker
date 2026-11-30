@@ -45,6 +45,18 @@ always pinned at the top.
 - **Team pages**: record splits (home, away, conference), scoring averages
   and recent form, then tabs for Schedule & Results, a searchable
   **Roster** (with injury tags), Season Stats and team News.
+- **More team tabs**: a **season picker** (last ten seasons; bowls and
+  playoff games now show in a football team's schedule), a **Depth Chart**
+  for NFL, NBA, MLB and NHL teams with injury tags (ESPN publishes none for
+  college), **Trends** (poll rank by week as a chart, and the team's record
+  against the spread and over/under, game by game, from each game's
+  closing line; past college seasons use CollegeFootballData.com lines when
+  `CFBD_API_KEY` is set), **Recruiting** for college football (that team's
+  class, commits and transfer portal arrivals and departures; needs
+  `CFBD_API_KEY`) and **History** (the last ten seasons: record, conference
+  record, points, head coach and bowl or playoff games). Routes:
+  `/api/team/:id/depth`, `/api/team/:id/trends?season=`,
+  `/api/team/:id/history` (all take `?sport=`).
 - **Player pages** (`/player.html?id=...`): bio, this season's game log
   and season-by-season stats. Every roster and leaders entry links here.
 - **Leaders** (`/leaders.html`): season stat leaders for every team sport.
