@@ -116,3 +116,26 @@ test('moves and profile routes', async () => {
     await app.close();
   }
 });
+
+test('one team\'s recruiting: class, portal in and out, by school or ESPN name', async () => {
+  const deps = {
+    getAllRecruits: async () => [
+      { name: 'A', committedTo: 'Virginia Tech', stars: 4, rating: 0.9 },
+      { name: 'B', committedTo: 'Virginia', stars: 3, rating: 0.85 },
+      { name: 'C', committedTo: 'Virginia Tech', stars: 3, rating: 0.86 },
+    ],
+    getPortal: async () => [
+      { name: 'D', origin: 'Duke', destination: 'Virginia Tech' },
+      { name: 'E', origin: 'Virginia Tech', destination: null },
+      { name: 'F', origin: 'Virginia', destination: 'Texas' },
+    ],
+    getClassRankings: async () => [{ rank: 30, team: 'Virginia Tech', points: 220.5 }],
+  };
+  const out = await tracker.getTeamRecruiting('Virginia Tech Hokies', 2031, deps);
+  assert.strictEqual(out.team, 'Virginia Tech');
+  assert.strictEqual(out.classRank, 30);
+  assert.deepStrictEqual(out.commits.map((r) => r.name), ['A', 'C']);
+  assert.strictEqual(out.averageStars, 3.5);
+  assert.deepStrictEqual(out.portalIn.map((p) => p.name), ['D']);
+  assert.deepStrictEqual(out.portalOut.map((p) => p.name), ['E']);
+});

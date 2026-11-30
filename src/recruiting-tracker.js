@@ -19,6 +19,7 @@ const db = require('./db');
 const cache = require('./cache');
 const news = require('./news');
 const recruiting = require('./recruiting');
+const { matchesSchool } = require('./schools');
 
 const conn = db.connection;
 
@@ -388,8 +389,39 @@ async function getProfile({ kind, year, id, name, from }, deps = recruiting) {
   };
 }
 
+// ---- One team -----------------------------------------------------------------
+
+// A team's class, portal arrivals and departures, and recent moves.
+async function getTeamRecruiting(team, year, deps = recruiting) {
+  const isTeam = (school) => !!school && (school.toLowerCase() === team.toLowerCase() || matchesSchool(school, team));
+  const [recruits, portal, ranks] = await Promise.all([
+    deps.getAllRecruits(year),
+    deps.getPortal(year),
+    deps.getClassRankings(year).catch(() => []),
+  ]);
+  const classRow = ranks.find((t) => isTeam(t.team)) || null;
+  const commits = recruits.filter((r) => isTeam(r.committedTo));
+  const avg = (rows, key) => {
+    const vals = rows.map((r) => Number(r[key])).filter((v) => Number.isFinite(v) && v > 0);
+    return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10000) / 10000 : null;
+  };
+  return {
+    team: classRow ? classRow.team : team,
+    year,
+    classRank: classRow ? classRow.rank : null,
+    classPoints: classRow ? classRow.points : null,
+    commits,
+    averageRating: avg(commits, 'rating'),
+    averageStars: avg(commits, 'stars'),
+    portalIn: portal.filter((p) => isTeam(p.destination)),
+    portalOut: portal.filter((p) => isTeam(p.origin)),
+    moves: listMoves({ limit: 500 }).filter((m) => isTeam(m.toTeam) || isTeam(m.fromTeam)).slice(0, 30),
+  };
+}
+
 module.exports = {
   KINDS,
+  getTeamRecruiting,
   windowsForCycle,
   windowStatus,
   diffRecruits,

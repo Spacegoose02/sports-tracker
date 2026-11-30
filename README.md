@@ -84,6 +84,9 @@ always pinned at the top.
     high school ranking found for transfers), the moves the tracker saw,
     recent headlines, and links out to On3 and 247Sports for NIL values
     and predictions, which aren't free data.
+  - `/api/recruiting/team?team=Virginia%20Tech` returns one team's class
+    (with class rank and average rating), portal arrivals and departures,
+    and the tracker's recent moves for it, for the team page.
 
 ### Also in this version
 

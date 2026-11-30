@@ -588,6 +588,24 @@ router.get('/recruiting/moves', (req, res) => {
   });
 });
 
+// One team's recruiting: its class (with class rank), portal arrivals and
+// departures, and the tracker's recent moves for it. `team` is the CFBD
+// school name ("Virginia Tech") or the ESPN name ("Virginia Tech Hokies").
+router.get('/recruiting/team', async (req, res) => {
+  if (!recruiting.hasCfbd()) {
+    return res.status(503).json({ error: 'Add a free CollegeFootballData.com API key as CFBD_API_KEY to turn this on.', needsKey: true });
+  }
+  const team = typeof req.query.team === 'string' ? req.query.team.trim().slice(0, 80) : '';
+  if (!team) return res.status(400).json({ error: 'Say which team' });
+  const year = req.query.year === undefined ? recruiting.defaultYear() : recruiting.validYear(req.query.year);
+  if (!year) return res.status(400).json({ error: 'Invalid year' });
+  try {
+    return res.json(await recruitingTracker.getTeamRecruiting(team, year));
+  } catch (err) {
+    return res.status(502).json({ error: 'Could not load recruiting for this team', detail: err.message });
+  }
+});
+
 // One recruit or portal player: ratings, hometown, commitment, portal
 // history, moves the tracker saw and recent headlines.
 router.get('/recruiting/profile', async (req, res) => {
