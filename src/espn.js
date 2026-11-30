@@ -958,6 +958,10 @@ async function getTeams({ sport } = {}) {
         name: t.displayName || t.name,
         abbreviation: t.abbreviation || null,
         logo: (t.logos && t.logos[0] && t.logos[0].href) || null,
+        // For tagging headlines with the teams they name (src/news.js).
+        shortName: t.shortDisplayName || null,
+        location: t.location || null,
+        nickname: t.name && t.name !== t.displayName ? t.name : null,
       }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   }, 24 * 60 * 60 * 1000);

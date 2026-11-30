@@ -116,6 +116,11 @@ that share only team names ("Ohio State vs. Michigan: ...") stay apart.
 The grouping is in `mergeItems` / `clusterItems` (`src/news.js`), so team,
 conference and league news all get it; each item can carry `related`.
 
+League and conference headlines are also tagged with the teams they name
+(`teams` on each item, from the league's team list; a name two teams
+share, like "Bulldogs", tags neither). The tags show on each card, and
+the reader links them to the team pages.
+
 ### Betting lines and recruiting
 
 - **Lines** (`/lines.html`): every game's spread, total and moneylines for

@@ -457,6 +457,37 @@ function filterByTerms(items, terms) {
   return (items || []).filter((item) => mentionsAny(item, terms));
 }
 
+// Tags each headline with the league's teams it names, as
+// `teams: [{ id, abbreviation, name }]` (at most three). A name two teams
+// share ("Miami", "Bulldogs") tags neither, so tags stay trustworthy.
+function tagTeams(items, teams) {
+  if (!Array.isArray(teams) || !teams.length) return items;
+  const owners = new Map();
+  teams.forEach((t) => {
+    [t.name, t.shortName, t.location, t.nickname].filter(Boolean).forEach((raw) => {
+      const term = String(raw).trim();
+      if (term.length < 4 || GENERIC.has(term.toLowerCase())) return;
+      const key = term.toLowerCase();
+      if (!owners.has(key)) owners.set(key, { term, ids: new Set() });
+      owners.get(key).ids.add(String(t.id));
+    });
+  });
+  const byId = new Map(teams.map((t) => [String(t.id), t]));
+  const matchers = [...owners.values()].filter((o) => o.ids.size === 1)
+    .sort((a, b) => b.term.length - a.term.length)
+    .map((o) => ({ id: [...o.ids][0], re: new RegExp(`(^|[^A-Za-z0-9])${escapeRe(o.term)}([^A-Za-z0-9]|$)`, 'i') }));
+  return items.map((item) => {
+    const text = `${item.title || ''} ${item.summary || ''}`;
+    const ids = [];
+    for (const m of matchers) {
+      if (!ids.includes(m.id) && m.re.test(text)) ids.push(m.id);
+      if (ids.length >= 3) break;
+    }
+    if (!ids.length) return item;
+    return { ...item, teams: ids.map((id) => ({ id, abbreviation: byId.get(id).abbreviation || null, name: byId.get(id).name || null })) };
+  });
+}
+
 // A Google News search for one team or conference, so a filter has more to
 // show than whatever happened to be in the general feeds.
 async function searchNews(query, days = 7) {
@@ -467,6 +498,7 @@ async function searchNews(query, days = 7) {
 module.exports = {
   clusterItems,
   titleTokens,
+  tagTeams,
   getNews,
   getSportNews,
   parseRss,

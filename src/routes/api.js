@@ -386,10 +386,12 @@ router.get('/news', async (req, res) => {
         ...news.filterByTerms(search, [...confTerms, ...teamTerms]),
         ...news.filterByTerms(league, [...confTerms, ...teamTerms]),
       ], 40);
-      return res.json({ items, filter: { type: 'conference', id: conf.abbreviation || conf.name, label: shortName } });
+      const teams = await ds.getTeams({ sport }).catch(() => []);
+      return res.json({ items: news.tagTeams(items, teams), filter: { type: 'conference', id: conf.abbreviation || conf.name, label: shortName } });
     }
 
-    res.json({ items: await leagueNews() });
+    const [items, teams] = await Promise.all([leagueNews(), ds.getTeams({ sport }).catch(() => [])]);
+    res.json({ items: news.tagTeams(items, teams) });
   } catch (err) {
     res.status(502).json({ error: 'Could not load news', detail: err.message });
   }

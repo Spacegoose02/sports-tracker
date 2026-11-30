@@ -73,3 +73,5 @@ body.reader-open { overflow: hidden; }
 .reader-related a { color: var(--text); text-decoration: none; line-height: 1.4; }
 .reader-related a:hover { text-decoration: underline; }
 .reader-related strong { color: var(--accent); margin-right: 4px; }
+.news-meta .team-tag, .reader-teams .team-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 700; text-decoration: none; }
+.reader-teams { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }

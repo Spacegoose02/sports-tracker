@@ -151,3 +151,22 @@ test('the same story from several outlets becomes one card with related links', 
 test('title tokens drop filler words and possessives', () => {
   assert.deepStrictEqual([...news.titleTokens("Georgia's QB says he will return in 2027")], ['georgia', 'return', '2027']);
 });
+
+test('headlines are tagged with the teams they name, skipping shared names', () => {
+  const teams = [
+    { id: '61', name: 'Georgia Bulldogs', shortName: 'Georgia', location: 'Georgia', nickname: 'Bulldogs', abbreviation: 'UGA' },
+    { id: '344', name: 'Mississippi State Bulldogs', shortName: 'Mississippi St', location: 'Mississippi State', nickname: 'Bulldogs', abbreviation: 'MSST' },
+    { id: '2390', name: 'Miami Hurricanes', shortName: 'Miami', location: 'Miami', nickname: 'Hurricanes', abbreviation: 'MIA' },
+    { id: '193', name: 'Miami (OH) RedHawks', shortName: 'Miami (OH)', location: 'Miami', nickname: 'RedHawks', abbreviation: 'M-OH' },
+  ];
+  const out = news.tagTeams([
+    { title: 'Georgia rolls past Mississippi State' },
+    { title: 'Bulldogs win again' },
+    { title: 'Miami takes over the ACC lead', summary: 'The Hurricanes won.' },
+    { title: 'Nothing about anyone' },
+  ], teams);
+  assert.deepStrictEqual(out[0].teams.map((t) => t.abbreviation).sort(), ['MSST', 'UGA']);
+  assert.strictEqual(out[1].teams, undefined, '"Bulldogs" is shared');
+  assert.deepStrictEqual(out[2].teams.map((t) => t.abbreviation), ['MIA'], 'tagged by "Hurricanes", not the shared "Miami"');
+  assert.strictEqual(out[3].teams, undefined);
+});
