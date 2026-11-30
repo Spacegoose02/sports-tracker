@@ -203,3 +203,25 @@
   .explorer-wrap { max-height: none; }
   .explorer-table thead th { position: static; }
 }
+
+/* ---- Ratings & Projections ------------------------------------------- */
+.ratings-table td small { color: var(--text-dim); font-size: 0.7rem; margin-left: 2px; }
+.ratings-table .conf-tag { margin-left: 6px; }
+.ratings-table td.pct-bar { background-image: linear-gradient(90deg, var(--accent-soft) var(--p, 0%), transparent var(--p, 0%)); }
+.ratings-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.rating-game { display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); color: inherit; text-decoration: none; }
+.rating-game:hover { border-color: var(--accent); }
+.rg-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; }
+.rg-note { text-align: right; }
+.rg-team { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.rg-team img { width: 22px; height: 22px; object-fit: contain; }
+.rg-team span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-team small { color: var(--text-dim); }
+.rg-bar { height: 6px; border-radius: 3px; margin: 8px 0; background: linear-gradient(90deg, var(--text-dim) var(--p, 50%), var(--accent) var(--p, 50%)); }
+.rg-lines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+.rg-lines dt { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.rg-lines dd { margin: 0; font-size: 0.85rem; }
+.ratings-about { max-width: 760px; line-height: 1.55; }
+.ratings-about h2 { font-size: 1.1rem; }
+.ratings-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ratings-tabs .tab-btn { white-space: nowrap; padding: 10px 12px; }

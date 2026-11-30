@@ -23,6 +23,8 @@
 //   innings:  regulation innings for baseball-kind sports (default 9;
 //             softball plays 7).
 //   explorer: whether the Stat Explorer has player and team tables.
+//   ratings: whether the Ratings page (power ratings, projections, model
+//             vs. Vegas; src/ratings.js) covers this league.
 //   group:    which section of the sport picker it sits in (college, pro,
 //             racing, fighting, golf). See SPORT_GROUPS below.
 
@@ -392,6 +394,7 @@ for (const sport of Object.values(SPORTS)) {
   if (sport.group === undefined) sport.group = GROUP_OF[sport.key] || 'pro';
   // The Stat Explorer's tables (ESPN's byathlete / byteam stats).
   if (sport.explorer === undefined) sport.explorer = ['cfb', 'nfl', 'nba', 'mcbb', 'wcbb', 'wnba', 'mlb', 'nhl'].includes(sport.key);
+  if (sport.ratings === undefined) sport.ratings = ['cfb', 'nfl'].includes(sport.key);
   // ESPN publishes depth charts for the pro leagues, not college.
   if (sport.depthChart === undefined) sport.depthChart = sport.group === 'pro' && ['football', 'basketball', 'baseball', 'hockey'].includes(sport.kind);
 }
