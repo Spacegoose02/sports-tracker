@@ -6,7 +6,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:live": "node --test test-live/espn-contract.live.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
