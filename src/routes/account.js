@@ -43,6 +43,10 @@ function publicUser(user) {
     alertScore: !!user.alert_score,
     alertClose: !!user.alert_close,
     alertUpset: !!user.alert_upset,
+    alertRankings: !!user.alert_rankings,
+    alertLine: !!user.alert_line,
+    alertRecruiting: !!user.alert_recruiting,
+    alertUpset10: !!user.alert_upset10,
     recapEnabled: !!user.recap_enabled,
     recapTime: recapLib.cleanTime(user.recap_time) || '07:30',
     recapTimeZone: recapLib.isValidTimeZone(user.recap_tz) ? user.recap_tz : 'America/New_York',
@@ -304,7 +308,7 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
 
 
   router.patch('/me', (req, res) => {
-    const { displayName, alertStart, alertEnd, alertScore, alertClose, alertUpset, recapEnabled, recapTime, recapTimeZone } = req.body || {};
+    const { displayName, alertStart, alertEnd, alertScore, alertClose, alertUpset, alertRankings, alertLine, alertRecruiting, alertUpset10, recapEnabled, recapTime, recapTimeZone } = req.body || {};
     if (recapTime !== undefined && !recapLib.cleanTime(recapTime)) return res.status(400).json({ error: 'Pick a recap time like 07:30.' });
     if (recapTimeZone !== undefined && !recapLib.isValidTimeZone(recapTimeZone)) return res.status(400).json({ error: 'Unknown time zone.' });
     const user = db.updateUser(req.user.id, {
@@ -314,6 +318,10 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
       alertScore: typeof alertScore === 'boolean' ? alertScore : undefined,
       alertClose: typeof alertClose === 'boolean' ? alertClose : undefined,
       alertUpset: typeof alertUpset === 'boolean' ? alertUpset : undefined,
+      alertRankings: typeof alertRankings === 'boolean' ? alertRankings : undefined,
+      alertLine: typeof alertLine === 'boolean' ? alertLine : undefined,
+      alertRecruiting: typeof alertRecruiting === 'boolean' ? alertRecruiting : undefined,
+      alertUpset10: typeof alertUpset10 === 'boolean' ? alertUpset10 : undefined,
       recapEnabled: typeof recapEnabled === 'boolean' ? recapEnabled : undefined,
       recapTime: recapTime !== undefined ? recapLib.cleanTime(recapTime) : undefined,
       recapTz: recapTimeZone !== undefined ? recapTimeZone : undefined,

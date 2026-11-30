@@ -161,7 +161,7 @@ test('API lists sports and rejects unknown sports and bad dates', async () => {
   await withApi(async (url) => {
     const list = await (await fetch(`${url}/api/sports`)).json();
     assert.strictEqual(list.defaultSport, 'cfb');
-    assert.deepStrictEqual(list.sports.map((s) => s.key), ['cfb', 'mcbb', 'cbase', 'msoc', 'wsoc', 'nfl', 'nba', 'mlb', 'nhl', 'wnba', 'epl', 'mls', 'ucl', 'ufc', 'nascar', 'f1', 'golf']);
+    assert.deepStrictEqual(list.sports.map((s) => s.key), ['cfb', 'mcbb', 'wcbb', 'cbase', 'csoft', 'msoc', 'wsoc', 'wvb', 'mchky', 'wchky', 'nfl', 'nba', 'mlb', 'nhl', 'wnba', 'epl', 'mls', 'ucl', 'ufc', 'nascar', 'f1', 'golf']);
     assert.deepStrictEqual(list.groups.map((g) => g.key), ['college', 'pro', 'racing', 'fighting', 'golf']);
     assert.strictEqual((await fetch(`${url}/api/scoreboard?sport=curling`)).status, 400);
     assert.strictEqual((await fetch(`${url}/api/scoreboard?sport=nba&dates=tomorrow`)).status, 400);

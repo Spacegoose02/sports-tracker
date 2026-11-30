@@ -124,7 +124,11 @@ function normalizePortalEntry(p) {
 }
 
 function normalizeRecruit(r) {
+  const home = r.hometownInfo || {};
   return {
+    id: str(r.id),
+    athleteId: str(r.athleteId),
+    year: num(r.year),
     rank: num(r.ranking),
     name: str(r.name),
     position: str(r.position),
@@ -136,6 +140,8 @@ function normalizeRecruit(r) {
     height: num(r.height),
     weight: num(r.weight),
     committedTo: str(r.committedTo),
+    lat: num(home.latitude),
+    lon: num(home.longitude),
   };
 }
 
@@ -156,22 +162,34 @@ function validYear(year) {
 }
 
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+// A past class or portal year no longer changes, so keep it for a day and
+// spare the CFBD quota. The current one refreshes hourly.
+function ttlFor(year, fresh) {
+  return Number(year) < defaultYear() ? DAY : fresh;
+}
 
 async function getPortal(year) {
   return cache.getOrFetch(`recruiting:portal:${year}`, async () => {
     const rows = await cfbd(`/player/portal?year=${year}`);
     return (Array.isArray(rows) ? rows : []).map(normalizePortalEntry).filter((p) => p.name)
       .sort((a, b) => (b.transferDate ? Date.parse(b.transferDate) : 0) - (a.transferDate ? Date.parse(a.transferDate) : 0));
-  }, HOUR / 2);
+  }, ttlFor(year, HOUR / 2));
 }
 
-async function getRecruits(year) {
+// The whole class (a few thousand players), for profiles and for spotting
+// commitments. The Top Recruits table shows the first 500 of it.
+async function getAllRecruits(year) {
   return cache.getOrFetch(`recruiting:players:${year}`, async () => {
     const rows = await cfbd(`/recruiting/players?year=${year}&classification=HighSchool`);
     return (Array.isArray(rows) ? rows : []).map(normalizeRecruit).filter((r) => r.name)
-      .sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9))
-      .slice(0, 500);
-  }, HOUR);
+      .sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9));
+  }, ttlFor(year, HOUR));
+}
+
+async function getRecruits(year) {
+  return (await getAllRecruits(year)).slice(0, 500);
 }
 
 async function getClassRankings(year) {
@@ -179,13 +197,14 @@ async function getClassRankings(year) {
     const rows = await cfbd(`/recruiting/teams?year=${year}`);
     return (Array.isArray(rows) ? rows : []).map(normalizeTeamRank).filter((t) => t.team)
       .sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9));
-  }, HOUR);
+  }, ttlFor(year, HOUR));
 }
 
 module.exports = {
   getRecruitingNews,
   getPortal,
   getRecruits,
+  getAllRecruits,
   getClassRankings,
   hasCfbd,
   cfbd,

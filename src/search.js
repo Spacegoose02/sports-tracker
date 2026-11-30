@@ -37,6 +37,11 @@ const LEAGUE_SLUGS = {
   'college-baseball': 'cbase',
   'usa.ncaa.m.1': 'msoc',
   'usa.ncaa.w.1': 'wsoc',
+  'womens-college-basketball': 'wcbb',
+  'college-softball': 'csoft',
+  'womens-college-volleyball': 'wvb',
+  'mens-college-hockey': 'mchky',
+  'womens-college-hockey': 'wchky',
 };
 const LEAGUE_IDS = { 23: 'cfb', 28: 'nfl', 46: 'nba', 41: 'mcbb', 10: 'mlb', 90: 'nhl', 59: 'wnba', 700: 'epl', 770: 'mls', 775: 'ucl', 14: 'cbase', 5487: 'msoc', 5499: 'wsoc' };
 
