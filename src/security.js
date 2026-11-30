@@ -43,13 +43,44 @@ function resolveSecurityConfig(env = process.env) {
   return { adminEnabled, sessionSecret, warnings };
 }
 
-// Basic hardening headers. No Content-Security-Policy yet: the pages still
-// use inline event handlers (image onerror fallbacks) and YouTube embeds,
-// which a strict CSP would break.
+// Content-Security-Policy: scripts only from this site (no inline scripts
+// or inline event handlers: image fallbacks use data-fallback, see the end
+// of public/js/shared.js), frames only for YouTube clips, and the browser
+// only talks to this server. Images and audio may come from anywhere over
+// http(s) (team logos, news photos, radio streams). Inline style attributes
+// stay allowed; they can't run code.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  'img-src * data: blob:',
+  'media-src * blob:',
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  'frame-src https://www.youtube-nocookie.com https://www.youtube.com',
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+
+// CSP=off turns the policy off; CSP=report-only sends it as
+// Content-Security-Policy-Report-Only, so a browser's console lists what it
+// would block without blocking it (handy if a page breaks after an update).
+function cspHeader(env = process.env) {
+  const mode = String(env.CSP || 'on').toLowerCase();
+  if (mode === 'off' || mode === 'false') return null;
+  return { name: mode === 'report-only' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy', value: CSP };
+}
+
 function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const csp = cspHeader();
+  if (csp) res.setHeader(csp.name, csp.value);
   next();
 }
 
@@ -98,4 +129,4 @@ function safeHttpUrl(value) {
   }
 }
 
-module.exports = { resolveSecurityConfig, securityHeaders, rateLimit, isSafeId, safeHttpUrl };
+module.exports = { resolveSecurityConfig, securityHeaders, cspHeader, CSP, rateLimit, isSafeId, safeHttpUrl };

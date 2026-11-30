@@ -26,7 +26,7 @@
     if (state.conf) rows = rows.filter((r) => r.conference === state.conf);
     el('bwBody').innerHTML = rows.length ? rows.map((r) => `
       <tr class="${CFB.follows.has(r.team.id, 'cfb') ? 'is-favorite-row' : ''}">
-        <td><div class="team-cell">${r.team.logo ? `<img src="${CFB.safeUrl(r.team.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}<a class="team-link" href="/team.html?id=${encodeURIComponent(r.team.id)}&source=espn&sport=cfb">${esc(r.team.name)}</a></div></td>
+        <td><div class="team-cell">${r.team.logo ? `<img src="${CFB.safeUrl(r.team.logo)}" alt="" loading="lazy" data-fallback="hide">` : ''}<a class="team-link" href="/team.html?id=${encodeURIComponent(r.team.id)}&source=espn&sport=cfb">${esc(r.team.name)}</a></div></td>
         <td>${esc(r.conference || '')}</td>
         <td class="num">${esc(`${r.wins}-${r.losses}`)}</td>
         <td class="num">${esc(r.left)}</td>

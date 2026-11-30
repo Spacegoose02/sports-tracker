@@ -102,7 +102,7 @@
     if (winnerId !== undefined && winnerId !== null) cls.push(winnerId === String(t.id) ? 'won' : 'lost');
     const inner = `
       ${prefix}
-      ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<span class="bk-logo-gap"></span>'}
+      ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" loading="lazy" data-fallback="hide">` : '<span class="bk-logo-gap"></span>'}
       <span class="bk-name">${esc(t.shortName || t.name || 'TBD')}${t.record ? ` <span class="bk-record">${esc(t.record)}</span>` : ''}</span>
       ${mark}
       ${st && st !== 'pre' && t.score !== null && t.score !== undefined ? `<strong class="bk-score">${esc(t.score)}</strong>` : ''}`;
@@ -193,7 +193,7 @@
     if (g.pickedId) cls.push(on ? 'won' : 'lost');
     const inner = `
       ${t.seed ? `<span class="bk-seed">${esc(t.seed)}</span>` : ''}
-      ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<span class="bk-logo-gap"></span>'}
+      ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" loading="lazy" data-fallback="hide">` : '<span class="bk-logo-gap"></span>'}
       <span class="bk-name">${esc(t.shortName || t.name || 'TBD')}${t.record ? ` <span class="bk-record">${esc(t.record)}</span>` : ''}</span>
       ${on ? '<span class="bk-mark" aria-hidden="true">&#10004;</span>' : ''}`;
     if (g.placeholder) return `<div class="${cls.join(' ')}">${inner}</div>`;
@@ -214,7 +214,7 @@
       </div>
       ${champ ? `
         <div class="whatif-champ" style="--team-color:${/^#[0-9a-f]{3,6}$/i.test(champ.color || '') ? champ.color : 'var(--favorite)'}">
-          ${champ.logo ? `<img src="${CFB.safeUrl(champ.logo)}" alt="" onerror="this.remove()">` : '<span class="whatif-trophy">&#127942;</span>'}
+          ${champ.logo ? `<img src="${CFB.safeUrl(champ.logo)}" alt="" data-fallback="remove">` : '<span class="whatif-trophy">&#127942;</span>'}
           <div><div class="whatif-champ-label">Your national champion</div><div class="whatif-champ-name">${esc(champ.name || champ.shortName)}</div></div>
         </div>` : ''}
       <div class="bk-scroll">

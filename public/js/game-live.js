@@ -72,7 +72,7 @@ const CFBLive = (function () {
       return `${header}
         <div class="live-play ${p.scoringPlay ? 'scoring' : ''} ${p.id && opts.newIds && opts.newIds.has(p.id) ? 'live-new' : ''}" style="--side-color:${side ? c[side] : 'transparent'}">
           <div class="live-play-meta">
-            ${team ? `<span class="live-team">${team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.remove()">` : ''}${esc(abbr(team))}</span>` : ''}
+            ${team ? `<span class="live-team">${team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="remove">` : ''}${esc(abbr(team))}</span>` : ''}
             <span>${esc(p.clock || '')}</span>
             ${p.type ? `<span class="live-type">${esc(p.type)}</span>` : ''}
             ${tags}
@@ -185,7 +185,7 @@ const CFBLive = (function () {
       return `
         <li class="drive-row ${d.live ? 'drive-live' : ''}">
           <div class="drive-team">
-            ${team && team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.remove()">` : ''}
+            ${team && team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="remove">` : ''}
             <strong>${esc(d.team || abbr(team))}</strong>
             <span class="wp-dim">${esc([periodLabel(d.period), d.clock].filter(Boolean).join(' '))}</span>
           </div>

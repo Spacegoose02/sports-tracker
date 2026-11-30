@@ -47,7 +47,7 @@
     const lost = isFinal(g) && !t.winner;
     return `
       <div class="hg-team ${lost ? 'lost' : ''} ${isFinal(g) && t.winner ? 'won' : ''}">
-        ${t.logo ? `<img src="${safeUrl(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="hg-logo-gap"></span>'}
+        ${t.logo ? `<img src="${safeUrl(t.logo)}" alt="" loading="lazy" data-fallback="invisible">` : '<span class="hg-logo-gap"></span>'}
         <span class="hg-name">${t.curatedRank ? `<span class="hg-rank">${esc(t.curatedRank)}</span>` : ''}${esc(teamName(t))}</span>
         <span class="hg-score">${showScore ? esc(t.score) : ''}</span>
       </div>`;
@@ -127,7 +127,7 @@
   function teamHead(t) {
     return `
       <div class="ht-head">
-        ${t.logo ? `<img src="${safeUrl(t.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+        ${t.logo ? `<img src="${safeUrl(t.logo)}" alt="" loading="lazy" data-fallback="hide">` : ''}
         <div class="ht-meta">
           <div class="ht-name">${t.rank ? `<span class="hg-rank">${esc(t.rank)}</span>` : ''}${esc(t.name || 'Team')}</div>
           <div class="ht-sub"><span class="sport-tag">${esc(shortLabel(t.sport))}</span>${t.record ? ` ${esc(t.record)}` : ''}</div>
@@ -226,7 +226,7 @@
     el('headlinesSection').hidden = !list.length;
     el('homeHeadlines').innerHTML = list.map((item) => `
       <a class="headline-item" href="${safeUrl(item.link)}" target="_blank" rel="noopener noreferrer">
-        ${safeUrl(item.image) ? `<img src="${safeUrl(item.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        ${safeUrl(item.image) ? `<img src="${safeUrl(item.image)}" alt="" loading="lazy" data-fallback="remove">` : ''}
         <span class="headline-text">
           <span class="headline-title">${esc(item.title)}</span>
           <span class="headline-meta"><span class="sport-tag">${esc(shortLabel(item.sport))}</span> ${esc(item.source || '')}${item.pubDate ? ` &middot; ${timeAgo(item.pubDate)}` : ''}</span>
@@ -290,7 +290,7 @@
       el('homePoll').innerHTML = poll.ranks.slice(0, cfp ? 12 : 10).map((r) => `
         <li>
           <span class="hp-rank">${esc(r.rank)}</span>
-          ${r.team && r.team.logo ? `<img src="${safeUrl(r.team.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}
+          ${r.team && r.team.logo ? `<img src="${safeUrl(r.team.logo)}" alt="" loading="lazy" data-fallback="invisible">` : '<span></span>'}
           ${r.team ? `<a href="${esc(teamUrl('cfb', r.team.id))}">${esc(r.team.name)}</a>` : '<span>TBD</span>'}
           <span class="hp-rec">${esc(r.recordSummary || '')}</span>
         </li>`).join('');

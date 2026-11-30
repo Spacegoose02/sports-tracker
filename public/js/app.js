@@ -234,7 +234,7 @@
     }
     const countdown = !live && upcoming && upcoming.date ? untilLabel(upcoming.date) : '';
     return `
-      ${team.logo ? `<img class="logo" src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+      ${team.logo ? `<img class="logo" src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="hide">` : ''}
       <div class="team-meta">
         <a class="name team-link" href="${CFB.teamLink({ id: saved.id })}">${CFB.esc(team.name || 'Team')}</a>
         <div class="record">${team.record ? CFB.esc(team.record) : ''}${team.rank ? ' &middot; Rank #' + CFB.esc(team.rank) : ''}</div>
@@ -656,7 +656,7 @@
       if (!items.length) return;
       el('headlineList').innerHTML = items.map((item) => `
         <a class="headline-item" href="${CFB.safeUrl(item.link)}" target="_blank" rel="noopener noreferrer">
-          ${CFB.safeUrl(item.image) ? `<img src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          ${CFB.safeUrl(item.image) ? `<img src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" data-fallback="remove">` : ''}
           <span class="headline-text">
             <span class="headline-title">${CFB.esc(item.title)}</span>
             <span class="headline-meta">${CFB.esc(item.source || '')}${item.pubDate ? ` &middot; ${timeAgo(item.pubDate)}` : ''}</span>
@@ -699,7 +699,7 @@
       list.innerHTML = items.filter((item) => CFB.safeUrl(item.link)).map((item) => `
         <a class="news-item${CFB.safeUrl(item.image) ? '' : ' no-thumb'}" href="${CFB.safeUrl(item.link)}" target="_blank" rel="noopener noreferrer">
           ${CFB.safeUrl(item.image)
-            ? `<img class="news-thumb" src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'news-thumb-placeholder',textContent:'📰'}))">`
+            ? `<img class="news-thumb" src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" data-fallback="news">`
             : ''}
           <div class="news-item-body">
             <div class="news-item-top">
@@ -743,7 +743,7 @@
       list.innerHTML = items.map((v, i) => `
         <div class="video-card" data-index="${i}">
           <div class="video-thumb-wrap">
-            <img class="video-thumb" src="${CFB.safeUrl(v.thumbnail)}" alt="" loading="lazy" onerror="this.style.display='none'">
+            <img class="video-thumb" src="${CFB.safeUrl(v.thumbnail)}" alt="" loading="lazy" data-fallback="hide">
             <span class="video-play-btn">&#9658;</span>
           </div>
           <div class="video-item-body">

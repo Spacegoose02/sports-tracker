@@ -457,7 +457,7 @@ const Kids = (function () {
     const color = event.team.color && /^#[0-9a-f]{3,8}$/i.test(event.team.color) ? event.team.color : null;
     if (color) div.style.setProperty('--team-color', color);
     div.innerHTML = `
-      ${event.team.logo ? `<img src="${CFB.safeUrl(event.team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+      ${event.team.logo ? `<img src="${CFB.safeUrl(event.team.logo)}" alt="" data-fallback="hide">` : ''}
       <div>
         <div class="celebrate-label">${CFB.esc(event.label)}</div>
         <div class="celebrate-team">${CFB.esc(event.team.name || '')}${event.kind === 'score' && event.team.score !== null && event.team.score !== undefined ? ` &middot; ${CFB.esc(event.team.score)}` : ''}</div>

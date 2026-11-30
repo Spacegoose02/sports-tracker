@@ -63,7 +63,7 @@
                   <tr class="${isFav ? 'is-favorite-row' : ''}">
                     <td>
                       <div class="team-cell">
-                        ${e.team && e.team.logo ? `<img src="${CFB.safeUrl(e.team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+                        ${e.team && e.team.logo ? `<img src="${CFB.safeUrl(e.team.logo)}" alt="" data-fallback="hide">` : ''}
                         ${e.team && apRanks[e.team.id] ? `<span class="rank-badge">${CFB.esc(apRanks[e.team.id])}</span>` : ''}
                         ${e.team ? `<a class="team-link" href="${CFB.teamLink(e.team)}">${CFB.esc(e.team.name)}</a>` : 'TBD'}
                         ${e.clincher ? `<span class="clincher" title="Clinched">${CFB.esc(e.clincher)}</span>` : ''}

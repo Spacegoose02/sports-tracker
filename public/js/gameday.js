@@ -187,7 +187,7 @@
           </div>` : ''}
         <div class="gd-call">
           <div class="gd-call-q">Who scores next? <span class="gd-note">(25 XP)</span></div>
-          <div class="gd-call-btns">${[away, home].map((t) => `<button type="button" class="pick-side ${scoreOpen && String(scoreOpen.guess) === String(t.id) ? 'picked' : ''}" data-call="score" data-guess="${esc(t.id)}" ${scoreOpen ? 'disabled' : ''}>${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" onerror="this.style.display='none'">` : ''}${esc(t.shortName || t.name)}</button>`).join('')}</div>
+          <div class="gd-call-btns">${[away, home].map((t) => `<button type="button" class="pick-side ${scoreOpen && String(scoreOpen.guess) === String(t.id) ? 'picked' : ''}" data-call="score" data-guess="${esc(t.id)}" ${scoreOpen ? 'disabled' : ''}>${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" data-fallback="hide">` : ''}${esc(t.shortName || t.name)}</button>`).join('')}</div>
           ${scoreOpen ? '<div class="gd-note">Locked in. Next score decides it!</div>' : resultLine(last('score'), 'score call')}
         </div>
       </section>`;
@@ -237,9 +237,9 @@
         <div class="tc-inner">
           <div class="tc-front">
             <div class="tc-rarity">${esc(GC.RARITY[c.rarity].label)}</div>
-            ${c.headshot ? `<img class="tc-photo" src="${CFB.safeUrl(c.headshot)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<div class="tc-photo tc-photo-empty">🦝</div>'}
+            ${c.headshot ? `<img class="tc-photo" src="${CFB.safeUrl(c.headshot)}" alt="" loading="lazy" data-fallback="hide">` : '<div class="tc-photo tc-photo-empty">🦝</div>'}
             <div class="tc-name">${esc(c.name)}</div>
-            <div class="tc-team">${c.teamLogo ? `<img src="${CFB.safeUrl(c.teamLogo)}" alt="" onerror="this.style.display='none'">` : ''}${esc(c.team || '')}${c.position ? ` &middot; ${esc(c.position)}` : ''}</div>
+            <div class="tc-team">${c.teamLogo ? `<img src="${CFB.safeUrl(c.teamLogo)}" alt="" data-fallback="hide">` : ''}${esc(c.team || '')}${c.position ? ` &middot; ${esc(c.position)}` : ''}</div>
           </div>
           <div class="tc-back">
             <div class="tc-stat">${esc(c.stat || 'Big game')}</div>

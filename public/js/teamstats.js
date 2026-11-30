@@ -26,7 +26,7 @@
 
   function teamCell(team) {
     const followed = CFB.follows.has(team.id, 'cfb');
-    return `<div class="team-cell">${team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}<a class="team-link" href="/team.html?id=${encodeURIComponent(team.id)}&source=espn&sport=cfb">${esc(team.name)}</a>${followed ? ' <span class="ts-star" title="You follow this team">&#9733;</span>' : ''}</div>`;
+    return `<div class="team-cell">${team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" loading="lazy" data-fallback="hide">` : ''}<a class="team-link" href="/team.html?id=${encodeURIComponent(team.id)}&source=espn&sport=cfb">${esc(team.name)}</a>${followed ? ' <span class="ts-star" title="You follow this team">&#9733;</span>' : ''}</div>`;
   }
 
   function rowsFor() {

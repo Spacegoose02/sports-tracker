@@ -26,7 +26,7 @@
     if (!team) return 'TBD';
     return `
       <div class="team-cell">
-        ${team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+        ${team.logo ? `<img src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="hide">` : ''}
         <a class="team-link" href="${CFB.teamLink(team)}">${CFB.esc(team.name)}</a>
       </div>`;
   }

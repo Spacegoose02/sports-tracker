@@ -107,6 +107,7 @@
     initSso();
     initUsers();
     initBackups();
+    initSystem();
     await initBroadcasts();
     loadWeek();
   }
@@ -698,6 +699,64 @@
       backupsRefresh();
     });
     backupsRefresh();
+  }
+
+  // ---- System status ------------------------------------------------------
+  function ago(iso) {
+    if (!iso) return 'never';
+    const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins} min ago`;
+    if (mins < 48 * 60) return `${Math.round(mins / 60)} hr ago`;
+    return `${Math.round(mins / 1440)} days ago`;
+  }
+
+  function mb(bytes) {
+    return bytes === null || bytes === undefined ? '?' : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  function renderSystem(d) {
+    const failing = d.upstream.sources.filter((s) => s.state === 'failing').length;
+    const badge = el('systemBadge');
+    badge.textContent = d.warnings.length ? `${d.warnings.length} to check` : 'All good';
+    badge.className = `system-badge ${d.warnings.length ? 'warn' : 'ok'}`;
+    if (failing) el('systemDetails').open = true;
+
+    const warnings = d.warnings.length
+      ? `<ul class="system-warnings">${d.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`
+      : '';
+    const sources = d.upstream.sources.length
+      ? `<table class="system-table"><thead><tr><th>Source</th><th>State</th><th>Last answer</th><th>Requests</th><th>Failed</th><th>Old copy shown</th></tr></thead><tbody>${
+        d.upstream.sources.map((s) => `<tr class="state-${esc(s.state)}"><td>${esc(s.label)}</td><td>${s.state === 'failing' ? `Failing${s.lastError ? `<div class="system-err">${esc(s.lastError)}</div>` : ''}` : s.state === 'recovered' ? `OK (failed ${esc(ago(s.lastFailure))})` : 'OK'}</td><td>${esc(ago(s.lastOk))}</td><td>${s.fetches}</td><td>${s.failures}</td><td>${s.staleServed}</td></tr>`).join('')
+      }</tbody></table>`
+      : '<div class="empty-note">No outside requests yet since the last restart.</div>';
+    const features = `<ul class="system-features">${d.features.map((f) => `<li class="${f.on ? 'on' : 'off'}">${f.on ? '&#10003;' : '&#8211;'} ${esc(f.name)}${f.on ? '' : ` <span class="admin-note">(${esc(f.how)})</span>`}</li>`).join('')}</ul>`;
+    const db = d.database;
+    const backups = d.backups
+      ? (d.backups.enabled ? `${d.backups.count} backups, newest ${esc(d.backups.latest ? ago(d.backups.latest.createdAt) : 'none yet')}` : 'Backups are off')
+      : '';
+    el('systemBody').innerHTML = `
+      ${warnings}
+      <h3 class="section-title">Data sources</h3>
+      ${sources}
+      <h3 class="section-title">Features</h3>
+      ${features}
+      <h3 class="section-title">Server</h3>
+      <p class="system-facts">Version ${esc(d.version)} &middot; Node ${esc(d.node)} &middot; up ${esc(ago(d.startedAt).replace(' ago', ''))} &middot; ${d.memoryMb} MB memory<br>
+      Database ${esc(mb(db.bytes))} &middot; ${db.users} accounts &middot; ${db.follows} follows &middot; ${db.pushDevices} alert devices &middot; ${db.savedCopies === null ? 0 : db.savedCopies} saved ESPN copies${backups ? ` &middot; ${backups}` : ''}</p>`;
+  }
+
+  async function systemRefresh() {
+    try {
+      renderSystem(await getJson('/api/admin/system'));
+    } catch (err) {
+      el('systemBody').innerHTML = `<div class="empty-note">${esc(err.message)}</div>`;
+    }
+  }
+
+  function initSystem() {
+    el('systemRefresh').addEventListener('click', systemRefresh);
+    systemRefresh();
   }
 
   checkLogin();

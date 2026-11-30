@@ -820,8 +820,8 @@ const CFB = (function () {
     return `
       <div class="team-row ${isLoser ? 'loser' : ''}"${color ? ` style="--row-color:${color}"` : ''} data-side="${esc(team.homeAway || '')}">
         <span class="rank">${team.curatedRank ? '#' + team.curatedRank : ''}</span>
-        ${team.logo ? `<img src="${safeUrl(team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
-        <a class="team-name team-link ${isWinner ? 'winner' : ''}" href="${teamLink(team)}" onclick="event.stopPropagation()">${esc(team.name || team.shortName || 'TBD')}</a>
+        ${team.logo ? `<img src="${safeUrl(team.logo)}" alt="" data-fallback="hide">` : ''}
+        <a class="team-name team-link ${isWinner ? 'winner' : ''}" href="${teamLink(team)}" data-stop-propagation>${esc(team.name || team.shortName || 'TBD')}</a>
         ${possessionIcon}
         ${rowOpts.pre
     ? `<span class="score score-pre" title="Record">${esc(teamRecord(team))}</span>`
@@ -1225,3 +1225,35 @@ const CFB = (function () {
     loadSports, sport, withSport, initSportBar, groupSports, follows, account, kidMode, setKidMode,
   };
 })();
+
+// Image fallbacks and "don't open the card" links, without inline event
+// handlers (the server's Content-Security-Policy blocks those). Markup
+// says what to do with data attributes:
+//   <img data-fallback="hide|invisible|remove|news|hide-show-next">
+//   <a data-stop-propagation>  (a team link inside a clickable game card)
+(function () {
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.fallback) return;
+    switch (img.dataset.fallback) {
+      case 'remove': img.remove(); break;
+      case 'invisible': img.style.visibility = 'hidden'; break;
+      case 'news': {
+        const ph = document.createElement('div');
+        ph.className = 'news-thumb-placeholder';
+        ph.textContent = '\u{1F4F0}';
+        img.replaceWith(ph);
+        break;
+      }
+      case 'hide-show-next':
+        img.style.display = 'none';
+        if (img.nextElementSibling) img.nextElementSibling.hidden = false;
+        break;
+      default: img.style.display = 'none';
+    }
+  }, true);
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('[data-stop-propagation]')) e.stopPropagation();
+  }, true);
+}());

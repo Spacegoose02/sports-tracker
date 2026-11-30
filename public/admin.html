@@ -45,6 +45,14 @@
   </div>
 
   <div id="adminPanel" style="display:none">
+    <section id="systemSection">
+      <details id="systemDetails">
+        <summary class="section-title system-summary">System status <span id="systemBadge" class="system-badge"></span></summary>
+        <p class="admin-note">Whether ESPN and the other sources are answering since the last restart, which optional features are set up, and the database. <button type="button" class="btn-link" id="systemRefresh">Refresh</button></p>
+        <div id="systemBody"><div class="empty-note">Loading&hellip;</div></div>
+      </details>
+    </section>
+
     <section>
       <div class="week-bar">
         <label for="seasonSelect">Season</label>
