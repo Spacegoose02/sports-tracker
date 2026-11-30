@@ -177,3 +177,27 @@ test('/api/brackets serves the CFP, bowls and the March Madness bracket', async 
     await app.close();
   }
 });
+
+test("women's tournament: its own games, numbered city regions, men's and women's kept apart", () => {
+  const c = (headline, sport) => B.classify({ headline }, sport);
+  assert.deepStrictEqual(c("Women's Basketball Championship - Albany 1 Region - Sweet 16", 'wcbb'), { kind: 'mm', round: 's16', region: 'Albany 1', name: null });
+  assert.strictEqual(c("Women's Basketball Championship - Final Four", 'wcbb').round, 'f4');
+  assert.strictEqual(c("Women's Basketball Championship - First Four", 'wcbb').round, 'first4');
+  // Neither bracket picks up the other's games, or the WBIT.
+  assert.strictEqual(c("Women's Basketball Championship - Spokane 4 Region - 1st Round", 'mcbb'), null);
+  assert.strictEqual(c("Men's Basketball Championship - East Region - 1st Round", 'wcbb'), null);
+  assert.strictEqual(c('WBIT - Quarterfinals', 'wcbb'), null);
+  assert.ok(B.isTournament('wcbb') && B.isTournament('mcbb') && !B.isTournament('cfb'));
+  assert.strictEqual(B.defaultSeason('wcbb', '2026-11-30T12:00:00Z'), 2027);
+
+  const team = (id, seed) => ({ id: String(id), name: `T${id}`, seed });
+  const g = (id, region, round, a, h) => ({ id, date: '2026-03-21T18:00Z', headline: `Women's Basketball Championship - ${region} Region - ${round}`, away: a, home: h, status: { state: 'pre' } });
+  const bracket = B.buildBracket([
+    g('w2', 'Spokane 4', '1st Round', team(3, 16), team(4, 1)),
+    g('w1', 'Albany 1', '1st Round', team(1, 16), team(2, 1)),
+    g('w3', 'Portland 3', '1st Round', team(5, 9), team(6, 8)),
+  ], 'wcbb');
+  assert.deepStrictEqual(bracket.regions.map((r) => r.name), ['Albany 1', 'Portland 3', 'Spokane 4']);
+  assert.strictEqual(bracket.regions[0].rounds[0].label, 'Round of 64');
+  assert.ok(B.gameIndex(bracket, 'wcbb').has('wcbb:w1'));
+});

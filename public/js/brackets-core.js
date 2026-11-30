@@ -29,6 +29,14 @@
       { key: 'final', label: 'National Championship', points: 32, slots: 1 },
     ],
   };
+  // The women's tournament has the same 68-team shape and scoring.
+  ROUNDS.wcbb = ROUNDS.mcbb;
+  // Sports whose postseason is a March Madness bracket.
+  const TOURNAMENT = { mcbb: /\bMen's Basketball Championship|NCAA (Men's )?Tournament|(?<!Women's )March Madness/i,
+    wcbb: /Women's Basketball Championship|NCAA Women's Tournament|Women's March Madness/i };
+  function isTournament(sportKey) {
+    return Object.prototype.hasOwnProperty.call(TOURNAMENT, sportKey);
+  }
   const BOWL_POINTS = 1;
   const CFP_SIZE = 12;
 
@@ -41,6 +49,7 @@
   //   "CFP Quarterfinal at the Rose Bowl Presented by Prudential"
   //   "Allstate Sugar Bowl - CFP Semifinal"
   //   "Men's Basketball Championship - South Region - 1st Round"
+  //   "Women's Basketball Championship - Albany 1 Region - Sweet 16"
   // Returns { kind: 'cfp' | 'bowl' | 'mm', round, region, name } or null
   // for a game that isn't part of the postseason (an NIT game, say).
   function classify(game, sportKey) {
@@ -60,8 +69,8 @@
       if (!/bowl/i.test(h)) return null;
       return { kind: 'bowl', round: null, region: null, name: bowlName(h) };
     }
-    if (sportKey === 'mcbb') {
-      if (!/Men's Basketball Championship|NCAA (Men's )?Tournament|March Madness/i.test(h)) return null;
+    if (isTournament(sportKey)) {
+      if (!TOURNAMENT[sportKey].test(h)) return null;
       let round = null;
       if (/first four/i.test(h)) round = 'first4';
       else if (/1st round|first round|round of 64/i.test(h)) round = 'r64';
@@ -71,7 +80,9 @@
       else if (/final four|national semifinal/i.test(h)) round = 'f4';
       else if (/national championship|championship game/i.test(h)) round = 'final';
       if (!round) return null;
-      const m = h.match(/-\s*([A-Za-z .']+?)\s+Region/i);
+      // Women's regions are named for host cities with a number
+      // ("Albany 1", "Spokane 4"), so digits are allowed.
+      const m = h.match(/-\s*([A-Za-z0-9 .']+?)\s+Region/i);
       return { kind: 'mm', round, region: m ? m[1].trim() : null, name: null };
     }
     return null;
@@ -154,7 +165,7 @@
     });
     const anchor = rounds.findIndex((r) => SEED_ORDER[r.key]);
     if (anchor !== -1) {
-      const seedOf = (t) => Number(t.seed) || (sportKey === 'mcbb' ? Number(t.curatedRank) : 0);
+      const seedOf = (t) => Number(t.seed) || (isTournament(sportKey) ? Number(t.curatedRank) : 0);
       rounds[anchor].games = seedSort(rounds[anchor].games, SEED_ORDER[rounds[anchor].key], seedOf);
     }
     alignRounds(rounds, anchor === -1 ? undefined : anchor);
@@ -164,9 +175,18 @@
 
   const REGION_ORDER = ['east', 'west', 'south', 'midwest'];
 
+  // Men's regions go East, West, South, Midwest; the women's numbered city
+  // regions go by their number ("Albany 1" before "Portland 4").
+  function regionRank(name) {
+    const i = REGION_ORDER.indexOf(name.toLowerCase());
+    if (i !== -1) return i;
+    const n = name.match(/(\d+)\s*$/);
+    return n ? 10 + Number(n[1]) : 99;
+  }
+
   // Turns a postseason scoreboard into the hub's layout.
   //   cfb:  { cfp: { rounds } | null, bowls: [game] }
-  //   mcbb: { regions: [{ name, rounds }], firstFour: [game], finals: rounds }
+  //   mcbb / wcbb: { regions: [{ name, rounds }], firstFour: [game], finals: rounds }
   // Every game gets .round, .region and .bowl added.
   function buildBracket(games, sportKey) {
     const tagged = [];
@@ -182,17 +202,13 @@
         bowls: tagged.filter((g) => g.kind === 'bowl').sort(byDate),
       };
     }
-    if (sportKey === 'mcbb') {
+    if (isTournament(sportKey)) {
       const names = [...new Set(tagged.filter((g) => g.region && g.round !== 'first4').map((g) => g.region))];
-      names.sort((a, b) => {
-        const ia = REGION_ORDER.indexOf(a.toLowerCase());
-        const ib = REGION_ORDER.indexOf(b.toLowerCase());
-        return (ia === -1 ? 9 : ia) - (ib === -1 ? 9 : ib) || a.localeCompare(b);
-      });
+      names.sort((a, b) => regionRank(a) - regionRank(b) || a.localeCompare(b));
       return {
-        regions: names.map((name) => ({ name, rounds: makeRounds('mcbb', ['r64', 'r32', 's16', 'e8'], tagged.filter((g) => g.region === name)) })),
+        regions: names.map((name) => ({ name, rounds: makeRounds(sportKey, ['r64', 'r32', 's16', 'e8'], tagged.filter((g) => g.region === name)) })),
         firstFour: tagged.filter((g) => g.round === 'first4').sort(byDate),
-        finals: tagged.some((g) => g.round === 'f4' || g.round === 'final') || names.length ? makeRounds('mcbb', ['f4', 'final'], tagged) : [],
+        finals: tagged.some((g) => g.round === 'f4' || g.round === 'final') || names.length ? makeRounds(sportKey, ['f4', 'final'], tagged) : [],
       };
     }
     return {};
@@ -339,13 +355,13 @@
     const d = now ? new Date(now) : new Date();
     const y = d.getFullYear();
     const m = d.getMonth(); // 0 = January
-    if (sportKey === 'mcbb') return m >= 4 ? y + 1 : y;
+    if (isTournament(sportKey)) return m >= 4 ? y + 1 : y;
     return m < 7 ? y - 1 : y;
   }
 
   return {
     ROUNDS, BOWL_POINTS, CFP_SIZE,
-    classify, bowlName, roundInfo, alignRounds, buildBracket, gameIndex,
+    classify, bowlName, roundInfo, isTournament, alignRounds, buildBracket, gameIndex,
     projectCfp, whatIfCfp, winnerOf, scorePicks, standings, defaultSeason,
   };
 });

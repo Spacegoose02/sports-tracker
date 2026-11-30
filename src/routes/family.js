@@ -1,7 +1,7 @@
 // Family play API: Kids Zone data saved to the signed-in account, family
 // leagues and their standings, and the public playoff hub data.
 //
-//   GET    /api/brackets?sport=cfb|mcbb&season=     playoff hub (public)
+//   GET    /api/brackets?sport=cfb|mcbb|wcbb&season=     playoff hub (public)
 //   GET    /api/family/data                          players, picks, stickers, brackets
 //   POST   /api/family/data/merge   { data }         add this browser's saved data
 //   PUT    /api/family/data/:key    { value }        save one key
@@ -43,7 +43,7 @@ function createBracketsRouter({ deps } = {}) {
   const getPostseason = (deps && deps.getPostseason) || brackets.getPostseason;
   router.get('/brackets', async (req, res) => {
     const sport = String(req.query.sport || 'cfb');
-    if (!brackets.SPORTS.includes(sport)) return res.status(400).json({ error: 'sport must be cfb or mcbb' });
+    if (!brackets.SPORTS.includes(sport)) return res.status(400).json({ error: 'sport must be cfb, mcbb or wcbb' });
     try {
       res.json(await getPostseason({ sport, season: seasonParam(req.query.season) }));
     } catch (err) {
@@ -166,7 +166,7 @@ function createFamilyRouter({ deps } = {}) {
 
   router.get('/leagues/:id/bracket', memberOnly, async (req, res) => {
     const sport = String(req.query.sport || 'cfb');
-    if (!brackets.SPORTS.includes(sport)) return res.status(400).json({ error: 'sport must be cfb or mcbb' });
+    if (!brackets.SPORTS.includes(sport)) return res.status(400).json({ error: 'sport must be cfb, mcbb or wcbb' });
     try {
       res.set('Cache-Control', 'private, no-store');
       res.json(await family.bracketStandings(leagueId(req), { sport, season: seasonParam(req.query.season) }, deps));
