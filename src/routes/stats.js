@@ -6,6 +6,7 @@ const express = require('express');
 const players = require('../players');
 const leaders = require('../leaders');
 const advanced = require('../advanced');
+const teamhub = require('../teamhub');
 const ds = require('../datasource');
 const { isSafeId } = require('../security');
 const { getSport, DEFAULT_SPORT } = require('../sports');
@@ -33,6 +34,35 @@ router.get('/team/:id/roster', withSport, async (req, res) => {
     res.json(await players.getTeamRoster(req.params.id, req.sport.key));
   } catch (err) {
     res.status(502).json({ error: 'Could not load roster', detail: err.message });
+  }
+});
+
+// Team page tabs beyond the basics (src/teamhub.js).
+router.get('/team/:id/depth', withSport, async (req, res) => {
+  if (!req.sport.teams) return res.status(404).json({ error: `${req.sport.label} has no team pages` });
+  if (!req.sport.depthChart) return res.json({ available: false, charts: [] });
+  try {
+    res.json(await teamhub.getDepthChart(req.params.id, req.sport.key));
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load the depth chart', detail: err.message });
+  }
+});
+
+router.get('/team/:id/trends', withSport, async (req, res) => {
+  if (!req.sport.teams || req.sport.format !== 'game') return res.status(404).json({ error: `${req.sport.label} has no team pages` });
+  try {
+    res.json(await teamhub.getTrends(req.params.id, req.sport.key, req.sport, optionalNumber(req.query.season)));
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load trends', detail: err.message });
+  }
+});
+
+router.get('/team/:id/history', withSport, async (req, res) => {
+  if (!req.sport.teams || req.sport.format !== 'game') return res.status(404).json({ error: `${req.sport.label} has no team pages` });
+  try {
+    res.json(await teamhub.getHistory(req.params.id, req.sport.key, req.sport));
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load history', detail: err.message });
   }
 });
 

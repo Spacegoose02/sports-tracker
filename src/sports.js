@@ -19,6 +19,7 @@
 //   fantasy:  weekly fantasy football scores built from box scores.
 //   kind:     the game family (football, soccer, golf...), for words, kid
 //             explanations and drawings that are the same across leagues.
+//   depthChart: whether ESPN publishes team depth charts (pro leagues).
 //   innings:  regulation innings for baseball-kind sports (default 9;
 //             softball plays 7).
 //   group:    which section of the sport picker it sits in (college, pro,
@@ -388,6 +389,8 @@ for (const sport of Object.values(SPORTS)) {
   if (sport.kind === undefined) sport.kind = KINDS[sport.key] || 'other';
   if (sport.kind === 'baseball' && sport.innings === undefined) sport.innings = 9;
   if (sport.group === undefined) sport.group = GROUP_OF[sport.key] || 'pro';
+  // ESPN publishes depth charts for the pro leagues, not college.
+  if (sport.depthChart === undefined) sport.depthChart = sport.group === 'pro' && ['football', 'basketball', 'baseball', 'hockey'].includes(sport.kind);
 }
 
 const DEFAULT_SPORT = 'cfb';

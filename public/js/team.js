@@ -2,8 +2,10 @@
   const el = CFB.el;
   const params = new URLSearchParams(location.search);
   const teamId = params.get('id');
+  const season = /^\d{4}$/.test(params.get('season') || '') ? params.get('season') : null;
   const loaded = {};
   let roster = null;
+  let teamData = null;
 
   if (!teamId) {
     el('teamHero').innerHTML = '<div class="empty-note">No team specified.</div>';
@@ -12,8 +14,10 @@
 
   async function load() {
     try {
-      const data = await CFB.getJson(CFB.withSport(`/api/team/${encodeURIComponent(teamId)}`));
+      const data = await CFB.getJson(CFB.withSport(`/api/team/${encodeURIComponent(teamId)}${season ? `?season=${season}` : ''}`));
+      teamData = data;
       renderHero(data);
+      renderSeasonPicker(data);
       renderSchedule(data.schedule || []);
       renderStats(data.stats || []);
     } catch (err) {
@@ -50,6 +54,25 @@
     // one, so e.g. Miami's page looks like Miami, not like whichever team
     // is pinned as the site favorite.
     CFB.applyTeamColor(hero, team && team.color);
+  }
+
+  // Last ten seasons; picking one reloads the page for that season (every
+  // tab then shows that season where it can).
+  function renderSeasonPicker(data) {
+    const pick = el('seasonPick');
+    if (!pick) return;
+    const games = data.schedule || [];
+    const shown = Number(season) || (games[0] && new Date(games[0].date).getFullYear()) || new Date().getFullYear();
+    const now = new Date();
+    const latest = Math.max(shown, now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear());
+    const years = Array.from({ length: 10 }, (_, i) => latest - i);
+    if (!years.includes(shown)) years.push(shown);
+    pick.innerHTML = years.map((y) => `<option value="${y}"${y === shown ? ' selected' : ''}>${CFB.sport().schedule === 'week' ? y : `${y}-${String(y + 1).slice(2)}`}</option>`).join('');
+    pick.addEventListener('change', () => {
+      const q = new URLSearchParams(location.search);
+      if (Number(pick.value) === latest) q.delete('season'); else q.set('season', pick.value);
+      location.search = q.toString();
+    });
   }
 
   function side(game) {
@@ -196,7 +219,20 @@
   }
 
   // Roster and news load the first time their tab is opened.
-  const lazy = { roster: loadRoster, news: loadNews, stats: () => { if (typeof CFBAdvanced !== 'undefined') CFBAdvanced.loadTeam(el('teamAdvanced'), teamId); } };
+  const hubCtx = () => ({ teamId, team: teamData && teamData.team, season });
+  const lazy = {
+    roster: loadRoster,
+    news: loadNews,
+    stats: () => { if (typeof CFBAdvanced !== 'undefined') CFBAdvanced.loadTeam(el('teamAdvanced'), teamId); },
+    depth: () => TeamHub.loadDepth(el('teamDepth'), hubCtx()),
+    trends: () => TeamHub.loadTrends(el('teamTrends'), hubCtx()),
+    history: () => TeamHub.loadHistory(el('teamHistory'), hubCtx()),
+    // Recruiting needs the team's name, so it waits for the first load.
+    recruiting: async () => {
+      for (let i = 0; i < 50 && !teamData; i++) await new Promise((r) => setTimeout(r, 100));
+      TeamHub.loadRecruiting(el('teamRecruiting'), hubCtx());
+    },
+  };
 
   function showTab(name) {
     document.querySelectorAll('#teamTabs .tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
@@ -219,8 +255,19 @@
     // Nav "Compare" starts with this team on the left.
     const link = document.querySelector('nav.top-nav a[href^="/compare.html"]');
     if (link) link.href = CFB.withSport(`/compare.html?mode=teams&ta=${encodeURIComponent(teamId)}`);
+    // Tabs that only some sports have.
+    const tabBtn = (name) => document.querySelector(`#teamTabs .tab-btn[data-tab="${name}"]`);
+    if (CFB.sport().depthChart) tabBtn('depth').hidden = false;
+    if (CFB.sport().key === 'cfb') tabBtn('recruiting').hidden = false;
+    if (CFB.sport().format && CFB.sport().format !== 'game') ['trends', 'history'].forEach((t) => { tabBtn(t).hidden = true; });
     load();
     const fromHash = location.hash.replace('#', '');
-    if (['roster', 'stats', 'news'].includes(fromHash)) showTab(fromHash);
+    const btn = fromHash && tabBtn(fromHash);
+    if (btn && !btn.hidden && fromHash !== 'schedule') showTab(fromHash);
+    window.addEventListener('hashchange', () => {
+      const name = location.hash.replace('#', '') || 'schedule';
+      const b = tabBtn(name);
+      if (b && !b.hidden) showTab(name);
+    });
   });
 })();

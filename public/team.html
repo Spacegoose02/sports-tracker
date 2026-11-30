@@ -32,7 +32,7 @@
     </div>
     <div>
       <h1 id="pageTitle">Team</h1>
-      <div class="subtitle">Schedule, roster &amp; stats</div>
+      <div class="subtitle">Schedule, roster, stats, trends &amp; history</div>
     </div>
   </div>
   <nav class="top-nav">
@@ -54,11 +54,19 @@
   <div class="tab-bar" id="teamTabs">
     <button class="tab-btn active" type="button" data-tab="schedule">Schedule &amp; Results</button>
     <button class="tab-btn" type="button" data-tab="roster">Roster</button>
+    <button class="tab-btn" type="button" data-tab="depth" hidden>Depth Chart</button>
     <button class="tab-btn" type="button" data-tab="stats">Season Stats</button>
+    <button class="tab-btn" type="button" data-tab="trends">Trends</button>
+    <button class="tab-btn" type="button" data-tab="recruiting" hidden>Recruiting</button>
+    <button class="tab-btn" type="button" data-tab="history">History</button>
     <button class="tab-btn" type="button" data-tab="news">News</button>
   </div>
 
   <div class="tab-panel active" id="tab-schedule">
+    <div class="week-bar season-bar">
+      <label for="seasonPick">Season</label>
+      <select id="seasonPick" aria-label="Season"></select>
+    </div>
     <section>
       <h2 class="section-title">Upcoming</h2>
       <div class="game-list" id="teamUpcoming">
@@ -88,6 +96,22 @@
     </div>
   </div>
 
+  <div class="tab-panel" id="tab-depth">
+    <div id="teamDepth"><div class="empty-note">Loading&hellip;</div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-trends">
+    <div id="teamTrends"><div class="empty-note">Loading&hellip;</div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-recruiting">
+    <div id="teamRecruiting"><div class="empty-note">Loading&hellip;</div></div>
+  </div>
+
+  <div class="tab-panel" id="tab-history">
+    <div id="teamHistory"><div class="empty-note">Loading&hellip;</div></div>
+  </div>
+
   <div class="tab-panel" id="tab-news">
     <div class="news-list" id="teamNews"><div class="empty-note">Loading&hellip;</div></div>
   </div>
@@ -100,6 +124,7 @@
 <script src="/js/gameday-core.js"></script>
 <script src="/js/kids.js"></script>
 <script src="/js/advanced.js"></script>
+<script src="/js/teamhub.js"></script>
 <script src="/js/team.js"></script>
 </body>
 </html>

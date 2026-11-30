@@ -158,3 +158,22 @@
   .award-move { display: none; }
   .award-photo { width: 40px; height: 40px; }
 }
+
+/* ---- Team hub: depth chart, trends, recruiting, history ---------------- */
+.season-bar { margin-bottom: 12px; }
+.depth-pick { margin-bottom: 12px; flex-wrap: wrap; }
+.depth-table th[scope="row"] { color: var(--text-dim); font-weight: 600; width: 3.5em; }
+.depth-table td { white-space: nowrap; }
+.rank-chart { width: 100%; height: auto; display: block; max-width: 760px; }
+.rank-chart .rc-grid { stroke: var(--border); stroke-width: 1; }
+.rank-chart .rc-axis { fill: var(--text-dim); font-size: 11px; }
+.rank-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; }
+.rank-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.rank-foot { font-size: 0.75rem; color: var(--text-dim); margin: 6px 0 18px; }
+.ats-cover { color: var(--win); font-weight: 600; }
+.ats-miss { color: var(--loss); }
+.ats-push { color: var(--text-dim); }
+.data-table td.stars { color: var(--favorite); letter-spacing: 1px; white-space: nowrap; }
+.summary-tile em { font-style: normal; font-size: 0.7rem; color: var(--text-dim); }
+.history-table td:last-child { min-width: 220px; }
+.ats-table td:first-child, .ats-table td:nth-child(3) { white-space: nowrap; }
