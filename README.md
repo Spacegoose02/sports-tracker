@@ -977,6 +977,27 @@ built to ride out its hiccups:
   (the time that copy was fetched) and are never cached by the browser.
 - `STALE_KEEP_HOURS` (default `24`) sets how long old copies are kept;
   `UPSTREAM_CACHE_DISK=false` keeps them in memory only.
+## Backups
+
+Every night (4 AM local time, set by `TZ`) the app saves a copy of its
+database (accounts, follows, family leagues, picks, radio and TV fixes,
+sign-in providers) to `backups/` inside the data folder, as
+`cfb-tracker-YYYY-MM-DD.db`, and keeps 14 days of them. If the container
+was off at 4 AM it catches up when it starts. Admin has a **Backups**
+section with the list and a **Back up now** button.
+
+To restore: stop the container, copy a backup over `cfb-tracker.db` in the
+data folder (delete `cfb-tracker.db-wal` and `cfb-tracker.db-shm` if
+they're there), and start it again. On Unraid the data folder is usually
+`/mnt/user/appdata/cfb-tracker`; the Appdata Backup plugin picks the
+`backups` folder up with the rest.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `BACKUPS` | *(on)* | `false` turns nightly backups off |
+| `BACKUP_HOUR` | `4` | Hour of the day (0 to 23, local time) to back up |
+| `BACKUP_KEEP_DAYS` | `14` | How many days of backups to keep |
+| `BACKUP_DIR` | `DATA_DIR/backups` | Where to put them, for example a different disk |
 
 ## Security
 

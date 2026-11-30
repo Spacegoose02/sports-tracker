@@ -106,6 +106,7 @@
     el('loadBtn').addEventListener('click', loadWeek);
     initSso();
     initUsers();
+    initBackups();
     await initBroadcasts();
     loadWeek();
   }
@@ -663,6 +664,40 @@
   function initUsers() {
     el('usersFilter').addEventListener('input', renderUsers);
     usersRefresh();
+  }
+
+  // ---- Backups ------------------------------------------------------------
+  function fmtBytes(n) {
+    if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(n / 1024))} KB`;
+  }
+
+  async function backupsRefresh() {
+    try {
+      const data = await getJson('/api/admin/backups');
+      const rows = (data.backups || []).map((b) => `<li><code>${esc(b.name)}</code> &middot; ${esc(fmtBytes(b.bytes))} &middot; ${esc(new Date(b.createdAt).toLocaleString())}</li>`);
+      el('backupList').innerHTML = rows.length
+        ? `<ul class="backup-list">${rows.join('')}</ul>`
+        : `<div class="empty-note">${data.enabled ? 'No backups yet. The first one is made tonight, or press Back up now.' : 'Nightly backups are off (BACKUPS=false).'}</div>`;
+    } catch (err) {
+      el('backupList').innerHTML = `<div class="empty-note">${esc(err.message)}</div>`;
+    }
+  }
+
+  function initBackups() {
+    el('backupNow').addEventListener('click', async () => {
+      el('backupNow').disabled = true;
+      el('backupMsg').textContent = 'Backing up...';
+      try {
+        const r = await getJson('/api/admin/backups', { method: 'POST' });
+        el('backupMsg').textContent = `Saved ${r.name}.`;
+      } catch (err) {
+        el('backupMsg').textContent = err.message;
+      }
+      el('backupNow').disabled = false;
+      backupsRefresh();
+    });
+    backupsRefresh();
   }
 
   checkLogin();
