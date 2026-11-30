@@ -304,21 +304,100 @@ function titleKey(title) {
   return String(title || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// Newest first, one copy of each story (by link and by title), capped.
+// ---- Clustering ----------------------------------------------------------------
+// Several outlets writing up the same story ("Kirby Smart signs extension
+// through 2032" / "Georgia, Kirby Smart agree to new deal through 2032")
+// show as one card with "Also from" links. Headlines are compared by their
+// meaningful words; two stories match when most of the shorter headline's
+// words are in the longer one and they ran within a day and a half.
+
+const STOPWORDS = new Set(('a an and are as at be but by for from has have he her his how in into is it its new '
+  + 'of on or our out over says she that the their them they this to up vs was we what when where who why will '
+  + 'with after before about than then there these those just more most now off one two can could would should '
+  + 'get gets got report reports per sources source via live updates update watch video photos').split(' '));
+const CLUSTER_WINDOW_MS = 36 * 60 * 60 * 1000;
+const MAX_RELATED = 6;
+
+function titleTokens(title) {
+  const words = String(title || '').toLowerCase()
+    .replace(/[’']s\b/g, '').replace(/[’']/g, '')
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && (w.length > 2 || /^\d+$/.test(w)) && !STOPWORDS.has(w));
+  return new Set(words);
+}
+
+function sameStory(a, b) {
+  if (!a.tokens.size || !b.tokens.size) return false;
+  if (a.time && b.time && Math.abs(a.time - b.time) > CLUSTER_WINDOW_MS) return false;
+  let shared = 0;
+  a.tokens.forEach((w) => { if (b.tokens.has(w)) shared += 1; });
+  const overlap = shared / Math.min(a.tokens.size, b.tokens.size);
+  const jaccard = shared / (a.tokens.size + b.tokens.size - shared);
+  // Short headlines ("Ohio State vs. Michigan: ...") share team names
+  // without being the same story, so they need to match almost word for word.
+  return (shared >= 4 && overlap >= 0.7) || (shared >= 3 && jaccard >= 0.75);
+}
+
+// Groups newest-first items into stories. The newest item leads; the
+// others become its `related` list (title, link, source, date). Items that
+// already carry `related` (from an earlier pass) are unpacked first.
+function clusterItems(items) {
+  const flat = [];
+  items.forEach((item) => {
+    const { related, ...lead } = item;
+    flat.push(lead);
+    (related || []).forEach((r) => flat.push({ ...r }));
+  });
+  const entries = flat.map((item) => ({ item, tokens: titleTokens(item.title), time: item.pubDate ? Date.parse(item.pubDate) : null }));
+  entries.sort((x, y) => (y.time || 0) - (x.time || 0));
+  const clusters = [];
+  entries.forEach((e) => {
+    const home = clusters.find((c) => c.members.length <= MAX_RELATED && c.members.some((m) => sameStory(m, e)));
+    if (home) home.members.push(e);
+    else clusters.push({ members: [e] });
+  });
+  return clusters.map((c) => {
+    const [lead, ...rest] = c.members;
+    const out = { ...lead.item };
+    if (!out.image) {
+      const withImage = rest.find((m) => m.item.image);
+      if (withImage) out.image = withImage.item.image;
+    }
+    if (!out.summary) {
+      const withSummary = rest.find((m) => m.item.summary);
+      if (withSummary) out.summary = withSummary.item.summary;
+    }
+    const related = [];
+    rest.forEach((m) => {
+      if (m.item.link === out.link) return;
+      related.push({ title: m.item.title, link: m.item.link, source: m.item.source || null, pubDate: m.item.pubDate || null });
+    });
+    if (related.length) out.related = related;
+    return out;
+  });
+}
+
+// Newest first, one copy of each story (by link and by title), grouped
+// into stories (clusterItems), capped.
 function mergeItems(items, limit = 40) {
-  const sorted = items.filter(Boolean).slice().sort((a, b) => (b.pubDate ? Date.parse(b.pubDate) : 0) - (a.pubDate ? Date.parse(a.pubDate) : 0));
+  const sorted = [];
+  items.filter(Boolean).forEach((item) => {
+    const { related, ...lead } = item;
+    sorted.push(lead);
+    (related || []).forEach((r) => sorted.push({ ...r }));
+  });
+  sorted.sort((a, b) => (b.pubDate ? Date.parse(b.pubDate) : 0) - (a.pubDate ? Date.parse(a.pubDate) : 0));
   const links = new Set();
   const titles = new Set();
-  const out = [];
+  const unique = [];
   for (const item of sorted) {
     const tk = titleKey(item.title);
     if (links.has(item.link) || (tk && titles.has(tk))) continue;
     links.add(item.link);
     if (tk) titles.add(tk);
-    out.push(item);
-    if (out.length >= limit) break;
+    unique.push(item);
   }
-  return out;
+  return clusterItems(unique).slice(0, limit);
 }
 
 // Headlines for any sport: college football's own feeds, or ESPN's league
@@ -378,6 +457,37 @@ function filterByTerms(items, terms) {
   return (items || []).filter((item) => mentionsAny(item, terms));
 }
 
+// Tags each headline with the league's teams it names, as
+// `teams: [{ id, abbreviation, name }]` (at most three). A name two teams
+// share ("Miami", "Bulldogs") tags neither, so tags stay trustworthy.
+function tagTeams(items, teams) {
+  if (!Array.isArray(teams) || !teams.length) return items;
+  const owners = new Map();
+  teams.forEach((t) => {
+    [t.name, t.shortName, t.location, t.nickname].filter(Boolean).forEach((raw) => {
+      const term = String(raw).trim();
+      if (term.length < 4 || GENERIC.has(term.toLowerCase())) return;
+      const key = term.toLowerCase();
+      if (!owners.has(key)) owners.set(key, { term, ids: new Set() });
+      owners.get(key).ids.add(String(t.id));
+    });
+  });
+  const byId = new Map(teams.map((t) => [String(t.id), t]));
+  const matchers = [...owners.values()].filter((o) => o.ids.size === 1)
+    .sort((a, b) => b.term.length - a.term.length)
+    .map((o) => ({ id: [...o.ids][0], re: new RegExp(`(^|[^A-Za-z0-9])${escapeRe(o.term)}([^A-Za-z0-9]|$)`, 'i') }));
+  return items.map((item) => {
+    const text = `${item.title || ''} ${item.summary || ''}`;
+    const ids = [];
+    for (const m of matchers) {
+      if (!ids.includes(m.id) && m.re.test(text)) ids.push(m.id);
+      if (ids.length >= 3) break;
+    }
+    if (!ids.length) return item;
+    return { ...item, teams: ids.map((id) => ({ id, abbreviation: byId.get(id).abbreviation || null, name: byId.get(id).name || null })) };
+  });
+}
+
 // A Google News search for one team or conference, so a filter has more to
 // show than whatever happened to be in the general feeds.
 async function searchNews(query, days = 7) {
@@ -386,6 +496,9 @@ async function searchNews(query, days = 7) {
 }
 
 module.exports = {
+  clusterItems,
+  titleTokens,
+  tagTeams,
   getNews,
   getSportNews,
   parseRss,

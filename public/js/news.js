@@ -51,16 +51,24 @@
   function itemMeta(item) {
     const bits = [];
     if (state.sport === 'all' && item.sport) bits.push(`<span class="sport-tag">${esc(sportLabel(item.sport))}</span>`);
+    (item.teams || []).slice(0, 3).forEach((t) => bits.push(`<span class="team-tag">${esc(t.abbreviation || t.name || '')}</span>`));
     if (item.source) bits.push(`<span>${esc(item.source)}</span>`);
     if (item.pubDate) bits.push(`<span>${esc(timeAgo(item.pubDate))}</span>`);
+    const more = relatedOf(item).length;
+    if (more) bits.push(`<span class="news-more">+${more} more ${more === 1 ? 'outlet' : 'outlets'}</span>`);
     return bits.join('<span aria-hidden="true">&middot;</span>');
+  }
+
+  // Other outlets' takes on the same story (grouped on the server).
+  function relatedOf(item) {
+    return (item.related || []).filter((r) => CFB.safeUrl(r.link));
   }
 
   function filtered() {
     const q = state.query.toLowerCase();
     const items = state.items.filter((i) => CFB.safeUrl(i.link));
     if (!q) return items;
-    return items.filter((i) => `${i.title} ${i.summary || ''} ${i.source || ''}`.toLowerCase().includes(q));
+    return items.filter((i) => `${i.title} ${i.summary || ''} ${i.source || ''} ${relatedOf(i).map((r) => `${r.title} ${r.source || ''}`).join(' ')}`.toLowerCase().includes(q));
   }
 
   function render() {
@@ -100,11 +108,17 @@
       ${CFB.safeUrl(item.image) ? `<img class="reader-img" src="${CFB.safeUrl(item.image)}" alt="" data-fallback="remove">` : ''}
       <div class="news-meta">${itemMeta(item)}</div>
       <h2 id="readerTitle">${esc(item.title)}</h2>
+      ${(item.teams || []).length ? `<div class="reader-teams">${item.teams.map((t) => `<a class="team-tag" href="/team.html?id=${encodeURIComponent(t.id)}&amp;sport=${encodeURIComponent(item.sport || state.sport)}">${esc(t.name || t.abbreviation || '')}</a>`).join('')}</div>` : ''}
       ${item.summary ? `<p class="reader-summary">${esc(item.summary)}</p>` : '<p class="reader-summary empty-note">No preview for this story.</p>'}
       <div class="reader-actions">
         <a class="reader-go" href="${link}" target="_blank" rel="noopener noreferrer">Read the full story${item.source ? ` at ${esc(item.source)}` : ''} &rarr;</a>
         <button type="button" class="reader-share" id="readerShare">Copy link</button>
-      </div>`;
+      </div>
+      ${relatedOf(item).length ? `
+      <div class="reader-related">
+        <h3>Also covered by</h3>
+        <ul>${relatedOf(item).map((r) => `<li><a href="${CFB.safeUrl(r.link)}" target="_blank" rel="noopener noreferrer"><strong>${esc(r.source || 'Another outlet')}</strong> ${esc(r.title)}</a>${r.pubDate ? ` <span class="news-meta">${esc(timeAgo(r.pubDate))}</span>` : ''}</li>`).join('')}</ul>
+      </div>` : ''}`;
     const reader = el('newsReader');
     reader.hidden = false;
     document.body.classList.add('reader-open');

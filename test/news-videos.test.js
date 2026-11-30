@@ -123,3 +123,50 @@ test('news and videos routes follow the sport and the team/conference filter', a
     assert.ok(!calls.some((u) => u.includes('youtube.com') && u.includes('UCqos51yz')), 'NBA videos never load college football channels');
   });
 });
+
+test('the same story from several outlets becomes one card with related links', () => {
+  const items = news.mergeItems([
+    { title: 'Kirby Smart signs contract extension with Georgia through 2032', link: 'https://espn.com/1', source: 'ESPN', pubDate: '2026-11-01T12:00:00Z' },
+    { title: "Georgia, Kirby Smart agree to extension through 2032", link: 'https://on3.com/1', source: 'On3', pubDate: '2026-11-01T11:00:00Z', image: 'https://on3.com/i.jpg', summary: 'Deal done.' },
+    { title: 'Kirby Smart contract extension: Georgia locks up coach through 2032', link: 'https://ath.com/1', source: 'The Athletic', pubDate: '2026-11-01T13:30:00Z' },
+    { title: 'Ohio State vs Michigan: live updates', link: 'https://x.com/1', source: 'X', pubDate: '2026-11-01T12:30:00Z' },
+    { title: 'Ohio State vs Michigan: score predictions', link: 'https://y.com/1', source: 'Y', pubDate: '2026-11-01T12:20:00Z' },
+    // Same words, but a week later: a different story.
+    { title: 'Kirby Smart signs a contract extension with Georgia through 2032', link: 'https://old.com/1', source: 'Old', pubDate: '2026-10-20T12:00:00Z' },
+  ]);
+  const smart = items.find((i) => /Kirby/.test(i.title) && i.link !== 'https://old.com/1');
+  assert.strictEqual(smart.link, 'https://ath.com/1', 'the newest leads');
+  assert.deepStrictEqual(smart.related.map((r) => r.source), ['ESPN', 'On3']);
+  assert.strictEqual(smart.image, 'https://on3.com/i.jpg', 'borrows a photo from the group');
+  assert.strictEqual(smart.summary, 'Deal done.');
+  assert.ok(items.some((i) => i.link === 'https://old.com/1' && !i.related));
+  assert.ok(!items.find((i) => i.link === 'https://x.com/1').related, 'live updates and predictions stay apart');
+  assert.strictEqual(items.length, 4);
+  // A second pass (team pages merge cached lists again) keeps the group.
+  const again = news.mergeItems([...items, { title: 'Unrelated story about Texas', link: 'https://z.com/1', pubDate: '2026-11-01T14:00:00Z' }]);
+  assert.strictEqual(again.find((i) => i.link === 'https://ath.com/1').related.length, 2);
+  assert.strictEqual(again.length, 5);
+});
+
+test('title tokens drop filler words and possessives', () => {
+  assert.deepStrictEqual([...news.titleTokens("Georgia's QB says he will return in 2027")], ['georgia', 'return', '2027']);
+});
+
+test('headlines are tagged with the teams they name, skipping shared names', () => {
+  const teams = [
+    { id: '61', name: 'Georgia Bulldogs', shortName: 'Georgia', location: 'Georgia', nickname: 'Bulldogs', abbreviation: 'UGA' },
+    { id: '344', name: 'Mississippi State Bulldogs', shortName: 'Mississippi St', location: 'Mississippi State', nickname: 'Bulldogs', abbreviation: 'MSST' },
+    { id: '2390', name: 'Miami Hurricanes', shortName: 'Miami', location: 'Miami', nickname: 'Hurricanes', abbreviation: 'MIA' },
+    { id: '193', name: 'Miami (OH) RedHawks', shortName: 'Miami (OH)', location: 'Miami', nickname: 'RedHawks', abbreviation: 'M-OH' },
+  ];
+  const out = news.tagTeams([
+    { title: 'Georgia rolls past Mississippi State' },
+    { title: 'Bulldogs win again' },
+    { title: 'Miami takes over the ACC lead', summary: 'The Hurricanes won.' },
+    { title: 'Nothing about anyone' },
+  ], teams);
+  assert.deepStrictEqual(out[0].teams.map((t) => t.abbreviation).sort(), ['MSST', 'UGA']);
+  assert.strictEqual(out[1].teams, undefined, '"Bulldogs" is shared');
+  assert.deepStrictEqual(out[2].teams.map((t) => t.abbreviation), ['MIA'], 'tagged by "Hurricanes", not the shared "Miami"');
+  assert.strictEqual(out[3].teams, undefined);
+});

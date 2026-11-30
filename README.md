@@ -108,6 +108,22 @@ and the NFL) is the site's own model:
 `GET /api/ratings?sport=cfb|nfl&season=` (`src/ratings.js`), cached 15
 minutes. Finished weeks are cached for six hours.
 
+### News: one card per story
+
+When several outlets cover the same story ("Kirby Smart signs extension
+through 2032" from ESPN, On3 and The Athletic), the News page shows one
+card for it, led by the newest, with "+2 more outlets". Opening it lists
+the other outlets' headlines with links. Headlines are matched by their
+meaningful words within a day and a half of each other; short headlines
+that share only team names ("Ohio State vs. Michigan: ...") stay apart.
+The grouping is in `mergeItems` / `clusterItems` (`src/news.js`), so team,
+conference and league news all get it; each item can carry `related`.
+
+League and conference headlines are also tagged with the teams they name
+(`teams` on each item, from the league's team list; a name two teams
+share, like "Bulldogs", tags neither). The tags show on each card, and
+the reader links them to the team pages.
+
 ### Scrappy's previews and recaps
 
 Every game page shows **Scrappy's preview** above the tabs before kickoff
