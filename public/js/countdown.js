@@ -72,7 +72,7 @@
   function logoOrName(team, cls) {
     const name = `<span class="countdown-opp" ${team.logo ? 'hidden' : ''}>${CFB.esc(team.name || 'TBD')}</span>`;
     if (!team.logo) return name;
-    return `<img class="${cls}" src="${CFB.safeUrl(team.logo)}" alt="${CFB.esc(team.name || '')}" onerror="this.style.display='none';this.nextElementSibling.hidden=false">${name}`;
+    return `<img class="${cls}" src="${CFB.safeUrl(team.logo)}" alt="${CFB.esc(team.name || '')}" data-fallback="hide-show-next">${name}`;
   }
 
   function heroHtml(entry) {
@@ -116,7 +116,7 @@
     const others = entries.filter((e) => e !== hero);
     el('countdownOthers').innerHTML = others.map((e) => `
       <button type="button" class="countdown-mini" data-key="${CFB.esc(e.key)}">
-        ${e.team.logo ? `<img src="${CFB.safeUrl(e.team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+        ${e.team.logo ? `<img src="${CFB.safeUrl(e.team.logo)}" alt="" data-fallback="hide">` : ''}
         <span class="countdown-mini-name">${CFB.esc(e.team.name || 'Team')} <span class="countdown-mini-sport">${CFB.esc(e.team.sportLabel || '')}</span></span>
         <span class="countdown-mini-when">${!e.game ? 'No game scheduled' : e.game.status.state === 'in' ? 'Playing now!' : CFB.esc(shortCountdown(e.game.date))}</span>
       </button>`).join('');

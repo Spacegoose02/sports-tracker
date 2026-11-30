@@ -27,7 +27,7 @@
     el('pageTitle').textContent = team ? team.name : 'Team';
     const hero = el('teamHero');
     hero.innerHTML = `
-      ${team && team.logo ? `<img class="logo" src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+      ${team && team.logo ? `<img class="logo" src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="hide">` : ''}
       <div>
         <div class="name">${team && team.rank ? `<span class="rank-badge">${CFB.esc(team.rank)}</span>` : ''}${CFB.esc(team ? team.name : 'Unknown team')}</div>
         <div class="meta">${team && team.record ? CFB.esc(team.record) + ' overall' : ''} ${team && team.standingSummary ? '&middot; ' + CFB.esc(team.standingSummary) : ''}</div>
@@ -137,7 +137,7 @@
                   <tr>
                     <td>
                       <div class="team-cell">
-                        ${a.headshot ? `<img class="headshot" src="${CFB.safeUrl(a.headshot)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+                        ${a.headshot ? `<img class="headshot" src="${CFB.safeUrl(a.headshot)}" alt="" loading="lazy" data-fallback="hide">` : ''}
                         <a class="team-link" href="${CFB.playerLink(a)}">${CFB.esc(a.name)}</a>
                         ${a.injury ? `<span class="injury-tag">${CFB.esc(a.injury)}</span>` : ''}
                       </div>

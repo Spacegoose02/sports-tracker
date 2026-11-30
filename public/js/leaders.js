@@ -5,7 +5,7 @@
   function playerCell(athlete, team) {
     return `
       <div class="team-cell">
-        ${athlete.headshot ? `<img class="headshot" src="${CFB.safeUrl(athlete.headshot)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+        ${athlete.headshot ? `<img class="headshot" src="${CFB.safeUrl(athlete.headshot)}" alt="" loading="lazy" data-fallback="hide">` : ''}
         <div>
           <a class="team-link" href="${CFB.playerLink(athlete)}">${CFB.esc(athlete.name)}</a>
           <div class="player-sub">${[athlete.position, team && (team.abbreviation || team.name)].filter(Boolean).map(CFB.esc).join(' &middot; ')}</div>

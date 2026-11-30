@@ -244,7 +244,7 @@
     const sports = new Map(((CFB.account.info() && CFB.account.info().sports) || []).map((s) => [s.key, s]));
     list.innerHTML = teams.map((t) => `
       <div class="follow-row" data-sport="${esc(t.sport)}" data-id="${esc(t.id)}">
-        ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" onerror="this.style.display='none'">` : '<span class="follow-logo-gap"></span>'}
+        ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" data-fallback="hide">` : '<span class="follow-logo-gap"></span>'}
         <a href="/team.html?id=${encodeURIComponent(t.id)}&source=espn&sport=${encodeURIComponent(t.sport)}">${esc(t.name || t.abbreviation || `Team ${t.id}`)}</a>
         <span class="follow-sport">${esc((sports.get(t.sport) || {}).shortLabel || t.sport.toUpperCase())}</span>
         <button type="button" class="unfollow-inline" aria-label="Unfollow ${esc(t.name || 'team')}">Unfollow</button>

@@ -103,7 +103,7 @@
     }
     list.innerHTML = items.map((item) => `
         <a class="news-item" href="${CFB.safeUrl(item.link)}" target="_blank" rel="noopener noreferrer">
-          ${item.image ? `<img class="news-thumb" src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          ${item.image ? `<img class="news-thumb" src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" data-fallback="remove">` : ''}
           <div class="news-item-body">
             <div class="news-item-top">
               <span class="news-source">${esc(item.source)} &middot; ${item.topic === 'portal' ? 'Portal' : 'Recruiting'}</span>

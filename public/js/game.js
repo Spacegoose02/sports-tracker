@@ -16,7 +16,7 @@
     const possessionIcon = hasPossession ? '<span class="possession-icon" title="Has possession">&#127944;</span>' : '';
     return `
       <div class="game-side game-side-${side}">
-        ${team.logo ? `<img class="logo" src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+        ${team.logo ? `<img class="logo" src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="hide">` : ''}
         <div class="game-side-meta">
           <a class="team-name team-link ${isWinner ? 'winner' : ''}" href="${CFB.teamLink(team)}">${team.rank ? '#' + CFB.esc(team.rank) + ' ' : ''}${CFB.esc(team.name)}</a>
           ${possessionIcon}

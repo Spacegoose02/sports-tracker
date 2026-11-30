@@ -13,7 +13,7 @@
 
   function teamCell(t) {
     return `
-      ${t.team.logo ? `<img src="${CFB.safeUrl(t.team.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<span class="race-logo-gap"></span>'}
+      ${t.team.logo ? `<img src="${CFB.safeUrl(t.team.logo)}" alt="" loading="lazy" data-fallback="hide">` : '<span class="race-logo-gap"></span>'}
       <a class="team-link" href="${CFB.teamLink(t.team)}">${esc(t.team.shortName || t.team.name)}</a>`;
   }
 

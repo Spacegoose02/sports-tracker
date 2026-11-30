@@ -330,7 +330,7 @@ const CFBGame = (function () {
     const away = (detail.teams || []).find((t) => t.homeAway === 'away');
     const home = (detail.teams || []).find((t) => t.homeAway === 'home');
     if (!away || !home) return '';
-    const side = (t) => `<div class="pv-team">${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" onerror="this.style.display='none'">` : ''}<div><strong>${t.rank ? `#${esc(t.rank)} ` : ''}${esc(t.name)}</strong><span class="pv-sub">${esc(t.record || '')}</span></div></div>`;
+    const side = (t) => `<div class="pv-team">${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" data-fallback="hide">` : ''}<div><strong>${t.rank ? `#${esc(t.rank)} ` : ''}${esc(t.name)}</strong><span class="pv-sub">${esc(t.record || '')}</span></div></div>`;
     const parts = [oddsBoxHtml(detail.odds, away, home), predictorHtml(detail.predictor, away, home)].filter(Boolean).join('');
     const body = `${parts ? `<div class="pv-row">${parts}</div>` : ''}${statCompareHtml(detail, away, home)}${leadersCompareHtml(detail, away, home)}`;
     if (!body) return '';
@@ -365,7 +365,7 @@ const CFBGame = (function () {
     const cards = clips.map((c, i) => {
       const playable = !!(c.videoUrl || c.embedUrl);
       const thumb = c.thumbnail
-        ? `<img src="${CFB.safeUrl(c.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">`
+        ? `<img src="${CFB.safeUrl(c.thumbnail)}" alt="" loading="lazy" data-fallback="remove">`
         : '';
       const inner = `
         <span class="hl-thumb">${thumb}<span class="hl-play" aria-hidden="true">&#9654;</span>${c.duration ? `<span class="hl-len">${clipLength(c.duration)}</span>` : ''}</span>

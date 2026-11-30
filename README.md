@@ -852,6 +852,7 @@ BingeBandit's Sports data settings instead.
 | `BINGEBANDIT_URL` | *(unset: off)* | BingeBandit's address, e.g. `http://192.168.1.10:8484`. Adds **Watch on BingeBandit** channel links to game pages (see [Watch on BingeBandit](#watch-on-bingebandit)) |
 | `BINGEBANDIT_LINK_URL` | *(`BINGEBANDIT_URL`)* | Address browsers open the links at, when it differs (e.g. BingeBandit's public URL) |
 | `BINGEBANDIT_API_KEY` | *(`RELAY_API_KEY`)* | Key sent to BingeBandit; must match its **Sports data** key |
+| `CSP` | `on` | `report-only` logs what the Content-Security-Policy would block instead of blocking it; `off` turns it off |
 | `TRUST_PROXY` | *(unset)* | Set to `1` when the app sits behind a reverse proxy so the admin login rate limit sees each visitor's real IP |
 | `PUBLIC_URL` | *(from the request)* | The site's public address, e.g. `https://sports.example.com`. Used for the SSO callback and calendar links; set it when behind a reverse proxy |
 | `ALLOW_SIGNUP` | `true` | Set to `false` to stop new email/password sign-ups |
@@ -950,6 +951,12 @@ they're there), and start it again. On Unraid the data folder is usually
   with a random one at startup, which works but logs everyone out of
   `/admin` on every restart. The server log says exactly what to change.
 - **Admin login is rate limited** to 10 attempts per 15 minutes per IP.
+- **Content-Security-Policy.** Pages only run scripts from the site itself
+  (no inline scripts or `onerror=` handlers; image fallbacks use
+  `data-fallback`, handled in `public/js/shared.js`), only embed YouTube
+  clips, and only talk to this server. If an update ever breaks a page,
+  `CSP=report-only` keeps the policy but only logs what it would block in
+  the browser console; `CSP=off` turns it off.
 - **Outside content is escaped.** News headlines, video titles, ESPN data
   and admin notes are all escaped before they reach the page, and only
   `http(s)` links and images are allowed through.

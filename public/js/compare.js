@@ -302,7 +302,7 @@ const CFBCompare = (function () {
       if (!t) return `<div class="cmp-head" style="--cmp-color:${color}"><div class="empty-note">Pick a team</div></div>`;
       return `
         <a class="cmp-head" style="--cmp-color:${color}" href="${CFB.teamLink(t)}">
-          ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" onerror="this.remove()">` : ''}
+          ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" data-fallback="remove">` : ''}
           <div><strong>${t.rank ? `#${esc(t.rank)} ` : ''}${esc(t.name)}</strong>
           <div class="wp-dim">${esc([t.record, t.standingSummary].filter(Boolean).join(' · '))}</div></div>
         </a>`;
@@ -311,7 +311,7 @@ const CFBCompare = (function () {
     if (!p) return `<div class="cmp-head" style="--cmp-color:${color}"><div class="empty-note">Pick a player</div></div>`;
     return `
       <a class="cmp-head" style="--cmp-color:${color}" href="${CFB.playerLink(p)}">
-        ${p.headshot ? `<img class="cmp-headshot" src="${CFB.safeUrl(p.headshot)}" alt="" onerror="this.remove()">` : ''}
+        ${p.headshot ? `<img class="cmp-headshot" src="${CFB.safeUrl(p.headshot)}" alt="" data-fallback="remove">` : ''}
         <div><strong>${esc(p.name)}</strong>
         <div class="wp-dim">${esc([p.positionAbbr || p.position, p.team && p.team.name].filter(Boolean).join(' · '))}</div></div>
       </a>`;

@@ -12,7 +12,7 @@
  *
  * Bump VERSION to throw away every old cache on the next visit.
  */
-const VERSION = 'v15';
+const VERSION = 'v16';
 const STATIC_CACHE = `cfb-static-${VERSION}`;
 const PAGE_CACHE = `cfb-pages-${VERSION}`;
 const API_CACHE = `cfb-api-${VERSION}`;
@@ -21,6 +21,7 @@ const KEEP = [STATIC_CACHE, PAGE_CACHE, API_CACHE];
 const PRECACHE = [
   '/',
   '/offline.html',
+  '/js/offline.js',
   '/css/styles.css',
   '/js/shared.js',
   '/js/app.js',

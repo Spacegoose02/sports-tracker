@@ -77,7 +77,7 @@
     const first = leadIdx >= 0 ? items[leadIdx] : null;
     lead.innerHTML = first ? `
       <button type="button" class="news-lead" data-idx="${state.items.indexOf(first)}">
-        <img src="${CFB.safeUrl(first.image)}" alt="" onerror="this.remove()">
+        <img src="${CFB.safeUrl(first.image)}" alt="" data-fallback="remove">
         <span class="news-lead-text">
           <span class="news-meta">${itemMeta(first)}</span>
           <span class="news-lead-title">${esc(first.title)}</span>
@@ -86,7 +86,7 @@
       </button>` : '';
     grid.innerHTML = items.filter((i) => i !== first).map((item) => `
       <button type="button" class="news-card${CFB.safeUrl(item.image) ? '' : ' no-thumb'}" data-idx="${state.items.indexOf(item)}">
-        ${CFB.safeUrl(item.image) ? `<img src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        ${CFB.safeUrl(item.image) ? `<img src="${CFB.safeUrl(item.image)}" alt="" loading="lazy" data-fallback="remove">` : ''}
         <span class="news-card-text">
           <span class="news-card-title">${esc(item.title)}</span>
           <span class="news-meta">${itemMeta(item)}</span>
@@ -97,7 +97,7 @@
   function openReader(item) {
     const link = CFB.safeUrl(item.link);
     el('readerBody').innerHTML = `
-      ${CFB.safeUrl(item.image) ? `<img class="reader-img" src="${CFB.safeUrl(item.image)}" alt="" onerror="this.remove()">` : ''}
+      ${CFB.safeUrl(item.image) ? `<img class="reader-img" src="${CFB.safeUrl(item.image)}" alt="" data-fallback="remove">` : ''}
       <div class="news-meta">${itemMeta(item)}</div>
       <h2 id="readerTitle">${esc(item.title)}</h2>
       ${item.summary ? `<p class="reader-summary">${esc(item.summary)}</p>` : '<p class="reader-summary empty-note">No preview for this story.</p>'}
@@ -162,7 +162,7 @@
       if (!vids.length) { el('newsSide').hidden = true; return; }
       box.innerHTML = vids.map((v) => `
         <a class="news-video" href="${CFB.safeUrl(v.url || v.embedUrl)}" target="_blank" rel="noopener noreferrer">
-          <span class="news-video-thumb">${CFB.safeUrl(v.thumbnail) ? `<img src="${CFB.safeUrl(v.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="news-video-play" aria-hidden="true">&#9654;</span></span>
+          <span class="news-video-thumb">${CFB.safeUrl(v.thumbnail) ? `<img src="${CFB.safeUrl(v.thumbnail)}" alt="" loading="lazy" data-fallback="remove">` : ''}<span class="news-video-play" aria-hidden="true">&#9654;</span></span>
           <span class="news-video-text"><span class="news-video-title">${esc(v.title)}</span><span class="news-meta">${esc(v.channel || '')}${v.publishedAt ? ` &middot; ${esc(timeAgo(v.publishedAt))}` : ''}</span></span>
         </a>`).join('');
     } catch (err) {

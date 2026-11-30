@@ -18,7 +18,7 @@
     document.querySelectorAll('.tab-panel').forEach((p) => { p.hidden = true; });
     el('playerHero').classList.remove('team-hero');
     el('playerHero').innerHTML = `
-      <form class="player-finder" role="search" onsubmit="return false">
+      <form class="player-finder" role="search">
         <label for="playerQuery" class="sr-only">Player name</label>
         <input id="playerQuery" type="search" placeholder="Search players, e.g. Arch Manning" autocomplete="off" autofocus />
       </form>
@@ -26,6 +26,7 @@
     let timer = null;
     let seq = 0;
     const input = el('playerQuery');
+    el('playerHero').querySelector('form').addEventListener('submit', (e) => e.preventDefault());
     input.addEventListener('input', () => {
       clearTimeout(timer);
       timer = setTimeout(async () => {
@@ -40,7 +41,7 @@
           el('playerResults').innerHTML = players.length
             ? players.map((p) => `
               <a class="player-result" href="/player.html?id=${encodeURIComponent(p.id)}&sport=${encodeURIComponent(p.sport || 'cfb')}">
-                ${p.headshot ? `<img src="${CFB.safeUrl(p.headshot)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<span class="pr-blank" aria-hidden="true"></span>'}
+                ${p.headshot ? `<img src="${CFB.safeUrl(p.headshot)}" alt="" loading="lazy" data-fallback="hide">` : '<span class="pr-blank" aria-hidden="true"></span>'}
                 <span><strong>${CFB.esc(p.name)}</strong><span class="pr-sub">${CFB.esc([String(p.sport || '').toUpperCase(), p.team].filter(Boolean).join(' · '))}</span></span>
               </a>`).join('')
             : '<div class="empty-note">No players found.</div>';
@@ -68,7 +69,7 @@
     el('sourceNote').textContent = [p.position, p.team && p.team.name].filter(Boolean).join(' · ') || CFB.sport().label;
     const hero = el('playerHero');
     hero.innerHTML = `
-      ${p.headshot ? `<img class="logo headshot-lg" src="${CFB.safeUrl(p.headshot)}" alt="" onerror="this.style.display='none'">` : ''}
+      ${p.headshot ? `<img class="logo headshot-lg" src="${CFB.safeUrl(p.headshot)}" alt="" data-fallback="hide">` : ''}
       <div>
         <div class="name">${p.jersey ? `<span class="jersey">#${CFB.esc(p.jersey)}</span> ` : ''}${CFB.esc(p.name || 'Unknown player')}</div>
         <div class="meta">
@@ -77,7 +78,7 @@
           ${p.status && !/active/i.test(p.status) ? ` &middot; ${CFB.esc(p.status)}` : ''}
         </div>
       </div>
-      ${p.team && p.team.logo ? `<img class="logo" src="${CFB.safeUrl(p.team.logo)}" alt="" onerror="this.style.display='none'">` : ''}`;
+      ${p.team && p.team.logo ? `<img class="logo" src="${CFB.safeUrl(p.team.logo)}" alt="" data-fallback="hide">` : ''}`;
     CFB.applyTeamColor(hero, p.team && p.team.color);
   }
 

@@ -243,7 +243,7 @@ const Wall = (function () {
   function sideHtml(team, side, hasBall) {
     const r = rank(team);
     return `<div class="wall-team wall-${side} ${team.winner ? 'won' : ''}">
-      ${team.logo ? `<img class="wall-logo" src="${CFB.safeUrl(team.logo)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="wall-logo"></div>'}
+      ${team.logo ? `<img class="wall-logo" src="${CFB.safeUrl(team.logo)}" alt="" data-fallback="invisible">` : '<div class="wall-logo"></div>'}
       <div class="wall-name">${r ? `<span class="wall-rank">${esc(r)}</span>` : ''}${esc(team.shortName || team.name || '')}${hasBall ? ' <span class="wall-ball" title="Has the ball">&#127944;</span>' : ''}</div>
       ${team.records && team.records[0] ? `<div class="wall-record">${esc(team.records[0].summary)}</div>` : ''}
     </div>`;

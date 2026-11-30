@@ -151,7 +151,7 @@
         const noLine = !pick && mode === 'ats' && lineSpread === null;
         const side = (t) => `
           <button type="button" class="pick-side ${pick && String(pick.teamId) === String(t.id) ? 'picked' : ''}" data-team="${esc(t.id)}" ${locked || !player ? 'disabled' : ''}>
-            ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" onerror="this.style.display='none'">` : ''}
+            ${t.logo ? `<img src="${CFB.safeUrl(t.logo)}" alt="" data-fallback="hide">` : ''}
             <span>${t.curatedRank ? `#${esc(t.curatedRank)} ` : ''}${esc(t.shortName || t.name)}</span>
             ${lineSpread !== null ? `<span class="pick-line">${esc(KidsCore.lineFor(t, t === g.home, lineSpread))}</span>` : ''}
             ${t.score !== null && t.score !== undefined && locked ? `<strong>${esc(t.score)}</strong>` : ''}
@@ -275,7 +275,7 @@
     if (!q) { showTriviaEnd(); return; }
     el('triviaBox').innerHTML = `
       <div class="trivia-progress">Question ${trivia.index + 1} of ${trivia.questions.length} &middot; Score ${trivia.score}</div>
-      ${q.image ? `<img class="trivia-image" src="${CFB.safeUrl(q.image)}" alt="Mystery logo" onerror="this.style.display='none'">` : ''}
+      ${q.image ? `<img class="trivia-image" src="${CFB.safeUrl(q.image)}" alt="Mystery logo" data-fallback="hide">` : ''}
       <div class="trivia-q">${esc(q.q)}</div>
       <div class="trivia-choices">
         ${q.choices.map((c, i) => q.swatches
@@ -337,7 +337,7 @@
     if (!slots.length) return '';
     return `<div class="sticker-grid">${slots.map((slot) => `
       <div class="sticker" data-color="${esc(slot.color || '')}">
-        ${slot.logo ? `<img src="${CFB.safeUrl(slot.logo)}" alt="" onerror="this.style.display='none'">` : '<div class="sticker-blank">&#11088;</div>'}
+        ${slot.logo ? `<img src="${CFB.safeUrl(slot.logo)}" alt="" data-fallback="hide">` : '<div class="sticker-blank">&#11088;</div>'}
         <div class="sticker-name">${esc(slot.name || 'Team')}</div>
         <div class="sticker-count">&times;${slot.stickers.length}</div>
         <ul class="sticker-list">${slot.stickers.slice(-5).reverse().map((s) => `<li>${s.reason === 'picked' ? '&#127919;' : '&#128064;'} ${esc(s.label || '')}</li>`).join('')}</ul>
@@ -463,9 +463,9 @@
           <div class="tc-inner">
             <div class="tc-front">
               <div class="tc-rarity">${esc(GC.RARITY[c.rarity].label)}</div>
-              ${c.headshot ? `<img class="tc-photo" src="${CFB.safeUrl(c.headshot)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<div class="tc-photo tc-photo-empty">&#129437;</div>'}
+              ${c.headshot ? `<img class="tc-photo" src="${CFB.safeUrl(c.headshot)}" alt="" loading="lazy" data-fallback="hide">` : '<div class="tc-photo tc-photo-empty">&#129437;</div>'}
               <div class="tc-name">${esc(c.name)}</div>
-              <div class="tc-team">${c.teamLogo ? `<img src="${CFB.safeUrl(c.teamLogo)}" alt="" onerror="this.style.display='none'">` : ''}${esc(c.team || '')}${c.position ? ` &middot; ${esc(c.position)}` : ''}</div>
+              <div class="tc-team">${c.teamLogo ? `<img src="${CFB.safeUrl(c.teamLogo)}" alt="" data-fallback="hide">` : ''}${esc(c.team || '')}${c.position ? ` &middot; ${esc(c.position)}` : ''}</div>
             </div>
             <div class="tc-back">
               <div class="tc-stat">${esc(c.stat || 'Big game')}</div>

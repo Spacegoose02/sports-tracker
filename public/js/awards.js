@@ -32,10 +32,10 @@
       <li class="award-row ${r.team && followed.has(String(r.team.id)) ? 'is-followed' : ''}">
         <span class="award-rank">${r.rank}</span>
         ${moveHtml(r)}
-        ${r.athlete.headshot ? `<img class="award-photo" src="${CFB.safeUrl(r.athlete.headshot)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="award-photo"></span>'}
+        ${r.athlete.headshot ? `<img class="award-photo" src="${CFB.safeUrl(r.athlete.headshot)}" alt="" loading="lazy" data-fallback="invisible">` : '<span class="award-photo"></span>'}
         <span class="award-who">
           <a href="/player.html?id=${encodeURIComponent(r.athlete.id)}&amp;sport=${encodeURIComponent(data.sport)}">${esc(r.athlete.name)}</a>
-          <small>${r.athlete.position ? `${esc(r.athlete.position)} &middot; ` : ''}${r.team ? `${r.team.logo ? `<img src="${CFB.safeUrl(r.team.logo)}" alt="" onerror="this.style.display='none'">` : ''}${esc(r.team.name || r.team.abbreviation || '')}` : ''}</small>
+          <small>${r.athlete.position ? `${esc(r.athlete.position)} &middot; ` : ''}${r.team ? `${r.team.logo ? `<img src="${CFB.safeUrl(r.team.logo)}" alt="" data-fallback="hide">` : ''}${esc(r.team.name || r.team.abbreviation || '')}` : ''}</small>
           <span class="award-stats">${Object.entries(r.stats).filter(([, v]) => v).map(([k, v]) => `<span>${esc(LABELS[k] || k)} <b>${esc(Number(v).toLocaleString())}</b></span>`).join('')}</span>
         </span>
         <span class="award-points" title="Points in this race">${esc(r.points)}</span>
