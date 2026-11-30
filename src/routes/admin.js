@@ -316,6 +316,13 @@ function createAdminRouter({ env = process.env, fetchImpl } = {}) {
     }
   });
 
+  // System status: upstream health, features set up, database size
+  // (src/systemstatus.js).
+  router.get('/system', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(require('../systemstatus').build({ env }));
+  });
+
   return router;
 }
 

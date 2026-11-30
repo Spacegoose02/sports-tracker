@@ -135,17 +135,52 @@ function staleMiddleware(req, res, next) {
 }
 
 // ---- Upstream health -----------------------------------------------------
-// Counts for the admin status page: how often fetches failed and how often
-// a stale copy covered for them.
+// Counts for the admin status page, overall and per source. The source is
+// the cache key's first part ("espn:cfb:scoreboard:..." -> "espn").
 const stats = { fetches: 0, failures: 0, staleServed: 0, lastFailure: null };
+const sources = new Map();
+
+function sourceOf(key) {
+  const k = String(key);
+  const i = k.search(/[:|]/);
+  return i > 0 ? k.slice(0, i) : k;
+}
+
+function sourceStats(key) {
+  const name = sourceOf(key);
+  if (!sources.has(name)) sources.set(name, { name, fetches: 0, failures: 0, staleServed: 0, lastOk: null, lastFailure: null, lastError: null });
+  return sources.get(name);
+}
+
+function recordSuccess(key) {
+  const s = sourceStats(key);
+  s.fetches += 1;
+  s.lastOk = new Date().toISOString();
+}
 
 function recordFailure(key, err) {
+  const message = String((err && err.message) || err).slice(0, 300);
+  const at = new Date().toISOString();
   stats.failures += 1;
-  stats.lastFailure = { key, message: String((err && err.message) || err).slice(0, 300), at: new Date().toISOString() };
+  stats.lastFailure = { key, message, at };
+  const s = sourceStats(key);
+  s.fetches += 1;
+  s.failures += 1;
+  s.lastFailure = at;
+  s.lastError = message;
+}
+
+function recordStale(key) {
+  stats.staleServed += 1;
+  sourceStats(key).staleServed += 1;
 }
 
 function getStats() {
-  return { ...stats, entries: store.size };
+  return {
+    ...stats,
+    entries: store.size,
+    sources: [...sources.values()].map((s) => ({ ...s })).sort((a, b) => b.fetches - a.fetches),
+  };
 }
 
 // Requests for a key that's already being fetched share that one fetch
@@ -165,18 +200,19 @@ async function getOrFetch(key, fetcher, ttlOverrideMs) {
         const value = await fetcher();
         const ttl = typeof ttlOverrideMs === 'function' ? ttlOverrideMs(value) : ttlOverrideMs;
         set(key, value, ttl);
+        recordSuccess(key);
         persist(key, value, Date.now());
         return { value };
       } catch (err) {
         recordFailure(key, err);
         const old = store.get(key);
         if (old && Date.now() <= old.staleUntil) {
-          stats.staleServed += 1;
+          recordStale(key);
           return { value: old.value, staleSince: old.fetchedAt };
         }
         const saved = loadPersisted(key);
         if (saved) {
-          stats.staleServed += 1;
+          recordStale(key);
           // Keep it in memory, already expired, so the next request tries
           // the upstream again but still has this copy to fall back on.
           store.set(key, { value: saved.value, fetchedAt: saved.fetchedAt, expires: 0, staleUntil: saved.fetchedAt + staleKeepMs() });

@@ -919,6 +919,10 @@ built to ride out its hiccups:
   after 24 hours), so restarting the container mid-outage still has data.
 - API answers built from an old copy carry an `X-Data-Stale-Since` header
   (the time that copy was fetched) and are never cached by the browser.
+- **Admin > System status** shows each source (ESPN, CollegeFootballData,
+  news feeds, YouTube...) with its last good answer, failures and how often
+  an old copy covered for it, plus which optional features are set up and
+  the database size. It opens by itself when something is failing.
 - `STALE_KEEP_HOURS` (default `24`) sets how long old copies are kept;
   `UPSTREAM_CACHE_DISK=false` keeps them in memory only.
 ## Backups
