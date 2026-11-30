@@ -69,6 +69,24 @@ always pinned at the top.
   `CFBD_API_KEY` (get one at https://collegefootballdata.com/key). Without
   a key those tabs explain how to add one. Rows for teams you follow are
   highlighted, and each tab can be filtered to them.
+  - **Commitments** lists every commitment, flip, decommitment, portal
+    entry and portal commitment as it happens. CFBD doesn't date these, so
+    the server keeps a snapshot and records each change it sees: every 4
+    hours normally, and every 30 minutes while the early signing period,
+    National Signing Day or the January portal window is live. A banner
+    shows the next window, and during one the page opens on this tab and
+    refreshes itself. The first check only takes the snapshot, so moves
+    start showing from the second.
+  - The portal can be filtered by position, star rating, eligibility and
+    status, and sorted by date or rating. Top Recruits filters by stars too.
+  - Every name opens a **profile** (`/recruit.html`): ratings, rank,
+    hometown, high school, commitment, portal history (with the player's
+    high school ranking found for transfers), the moves the tracker saw,
+    recent headlines, and links out to On3 and 247Sports for NIL values
+    and predictions, which aren't free data.
+  - `/api/recruiting/team?team=Virginia%20Tech` returns one team's class
+    (with class rank and average rating), portal arrivals and departures,
+    and the tracker's recent moves for it, for the team page.
 
 ### Also in this version
 
@@ -361,6 +379,19 @@ every page, or `/account.html`) adds:
   scores too often), **close games** late in any game of a sport you
   follow a team in (a one-score game in the last quarter, half or period),
   and **upsets brewing** (a ranked team losing in the second half).
+- **Even more alerts, also opt-in:**
+  - **Top 10 upsets:** a final where a top 10 team lost to an unranked
+    team or one ranked at least five spots lower, in any game of a sport
+    you follow.
+  - **New rankings:** when a new AP poll or College Football Playoff
+    ranking comes out, with where your teams landed ("No. 12 Hokies (up
+    3)"), or the top three when none of them is ranked.
+  - **Line moves:** your team's point spread moves 3 points or more from
+    the opening line in the week before kickoff.
+  - **Recruiting:** each commitment, flip, decommitment, portal entry and
+    portal commitment for a college football team you follow, from the
+    Commitments tracker (needs `CFBD_API_KEY`). More than three at once
+    arrive as one summary.
 - **Calendar.** **Add to calendar** subscribes your phone's calendar to a
   private feed of every game for every team you follow
   (`/calendar/<key>.ics`). New games and kickoff changes update on their
@@ -882,6 +913,9 @@ BingeBandit's Sports data settings instead.
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | *(generated)* | Web push keys. Left unset, a pair is generated once and saved as `vapid.json` in the data folder |
 | `VAPID_SUBJECT` | `mailto:admin@localhost` | Contact address push services see; use your email |
 | `GAME_ALERTS` | *(on)* | Set to `false` to stop checking scores for game alerts |
+| `RECRUITING_TRACKER` | *(on with `CFBD_API_KEY`)* | Set to `false` to stop checking for commitments and portal moves |
+| `RECRUITING_POLL_MINUTES` / `RECRUITING_LIVE_POLL_MINUTES` | `240` / `30` | How often the commitment tracker checks CFBD (two calls each time), normally and during signing periods and the portal window. Lower them if your CFBD tier allows more calls |
+| `RECRUITING_WINDOWS_JSON` | *(built in)* | Replaces the signing and portal windows: a JSON array of `{"kind":"signing"\|"portal","label","start","end"}` with ISO dates |
 | `ANTHROPIC_API_KEY` | *(unset: Scrappy off)* | Turns on Scrappy, the AI sports chat bubble (see [Ask Scrappy](#ask-scrappy-ai-chat)) |
 | `SCRAPPY_MODEL` | `claude-opus-5-5` | Claude model Scrappy uses |
 | `OLLAMA_URL` | *(unset)* | Runs Scrappy on an Ollama server instead of Claude, e.g. `http://192.168.1.10:11434` or `https://ollama.com` |
