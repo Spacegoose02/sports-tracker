@@ -2107,3 +2107,6 @@ nav.top-nav .account-link .account-icon { display: none; }
 @media (max-width: 640px) {
   .system-table { display: block; overflow-x: auto; }
 }
+
+/* Server-rendered game cards (src/ssr.js) link their status to the game. */
+.game-card .status-row > a { color: inherit; text-decoration: none; }

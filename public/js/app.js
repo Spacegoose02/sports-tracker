@@ -459,8 +459,12 @@
     state.seasonType = Number(el('seasonTypeSelect').value);
     const before = silent ? scoreMap() : null;
 
+    // The server's first render (src/ssr.js) stays up until real data
+    // replaces it, instead of flashing to placeholders.
+    const fromServer = el('gameList').hasAttribute('data-ssr');
+    el('gameList').removeAttribute('data-ssr');
     if (!silent) {
-      el('gameList').innerHTML = `<div class="game-list">${CFB.skeletonCards(6)}</div>`;
+      if (!fromServer) el('gameList').innerHTML = `<div class="game-list">${CFB.skeletonCards(6)}</div>`;
       el('notableGrid').innerHTML = CFB.skeletonCards(3);
     }
 

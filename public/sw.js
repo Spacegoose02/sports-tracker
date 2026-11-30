@@ -5,6 +5,8 @@
  *     copy of that page, then to /offline.html. New deploys show up at once.
  *   - /css, /js, /img, manifest: stale-while-revalidate. Served instantly
  *     from cache, refreshed in the background for the next load.
+ *   - /assets (bundles whose names change with their contents): cache
+ *     first, never refetched; old ones are trimmed.
  *   - /api (except admin and accounts): network first with a short timeout,
  *     falling back to the last good response so scores still show offline.
  *   - Everything else (admin, /auth sign-in, /calendar feeds, the /espn relay, other origins such as
@@ -12,11 +14,13 @@
  *
  * Bump VERSION to throw away every old cache on the next visit.
  */
-const VERSION = 'v17';
+const VERSION = 'v18';
 const STATIC_CACHE = `cfb-static-${VERSION}`;
 const PAGE_CACHE = `cfb-pages-${VERSION}`;
 const API_CACHE = `cfb-api-${VERSION}`;
-const KEEP = [STATIC_CACHE, PAGE_CACHE, API_CACHE];
+const ASSET_CACHE = `cfb-assets-${VERSION}`;
+const ASSET_MAX_ENTRIES = 40;
+const KEEP = [STATIC_CACHE, PAGE_CACHE, API_CACHE, ASSET_CACHE];
 
 const PRECACHE = [
   '/',
@@ -90,6 +94,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(apiFetch(event, req));
     return;
   }
+  if (/^\/assets\/(js|css)-[a-f0-9]+\.(js|css)$/.test(path)) {
+    event.respondWith(cacheFirst(req));
+    return;
+  }
   if (/^\/(css|js|img|fonts)\//.test(path) || path === '/manifest.webmanifest') {
     event.respondWith(staleWhileRevalidate(event, req));
   }
@@ -107,6 +115,17 @@ async function pageFetch(req) {
       || (await caches.match('/offline.html'));
     return cached || Response.error();
   }
+}
+
+// A bundle's name changes whenever its contents do, so a cached copy is
+// always right.
+async function cacheFirst(req) {
+  const cache = await caches.open(ASSET_CACHE);
+  const cached = await cache.match(req);
+  if (cached) return cached;
+  const res = await fetch(req);
+  if (res.ok) cache.put(req, res.clone()).then(() => trim(cache, ASSET_MAX_ENTRIES));
+  return res;
 }
 
 async function staleWhileRevalidate(event, req) {
