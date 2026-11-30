@@ -13,9 +13,10 @@ const { createRelayRouter } = require('./relay');
 const { createBingeBanditRouter } = require('./bingebandit');
 const { createScrappyRouter } = require('./routes/scrappy');
 const { createRecapper } = require('./recap');
+const { createStoriesRouter } = require('./routes/stories');
 const { createFamilyRouter, createBracketsRouter } = require('./routes/family');
 
-function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {} } = {}) {
+function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {} } = {}) {
   const security = resolveSecurityConfig(env);
   security.warnings.forEach((w) => logger.warn(`[security] ${w}`));
 
@@ -97,6 +98,8 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
   app.use('/api', createScrappyRouter({ env, logger, ...scrappy }));
   // "Watch on BingeBandit" channel links. Off unless BINGEBANDIT_URL is set.
   app.use('/api/bingebandit', createBingeBanditRouter({ env, logger, ...bingebandit }));
+  // Scrappy's game previews, recaps and weekly power rankings.
+  app.use('/api', createStoriesRouter({ env, logger, client: scrappy.client, ...stories }));
   app.use('/api', require('./routes/stats'));
   app.use('/api', apiRoutes);
   // ESPN's site API, cached, for other apps such as BingeBandit (src/relay.js).

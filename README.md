@@ -100,6 +100,9 @@ and the NFL) is the site's own model:
   champions, or the NFL's seven per conference).
 - **vs. Vegas**: each upcoming game's win chance and model spread next to
   the sportsbook line, and which side the model leans to.
+- **Power rankings**: Scrappy's weekly column (top 25 for college, all
+  32 NFL teams), ordered by the ratings, with each team's move since last
+  week and a line or two on its last result and what's next.
 - **About** explains the method in plain words.
 
 `GET /api/ratings?sport=cfb|nfl&season=` (`src/ratings.js`), cached 15
@@ -120,6 +123,25 @@ League and conference headlines are also tagged with the teams they name
 (`teams` on each item, from the league's team list; a name two teams
 share, like "Bulldogs", tags neither). The tags show on each card, and
 the reader links them to the team pages.
+
+### Scrappy's previews and recaps
+
+Every game page shows **Scrappy's preview** above the tabs before kickoff
+(both teams' form, the line and win chance, injuries, season leaders) and
+**Scrappy's recap** once it's final (the result by period, standout
+performers, a few team stats, the biggest swing, the spread result). It's
+hidden while the game is live.
+
+- Scrappy writes from the facts on the page and nothing else, the same
+  rule as the morning recap. Without `ANTHROPIC_API_KEY`, or if a call
+  fails, a plain version is built from the same facts.
+- Stories are saved in SQLite: a recap is written once; a preview is
+  rewritten only when its facts change, at most every six hours; the
+  power rankings once a week. `STORIES_PER_HOUR` (default 60) caps how
+  many Scrappy writes an hour, so crawlers opening old games can't run up
+  the bill; past it pages get the plain version until the next hour.
+- `GET /api/game/:id/story?sport=` and `GET /api/power-rankings?sport=cfb|nfl`
+  (`src/stories.js`, `public/js/game-story.js`).
 
 ### Betting lines and recruiting
 
@@ -997,6 +1019,7 @@ BingeBandit's Sports data settings instead.
 | `SCRAPPY_RATE_PER_MINUTE` / `SCRAPPY_RATE_PER_DAY` | `8` / `100` | Scrappy messages allowed per visitor IP |
 | `DAILY_RECAP` | *(on)* | Set to `false` to stop sending Scrappy's morning recaps |
 | `RECAP_NOW_PER_HOUR` | `6` | "Send me one now" recaps allowed per IP per hour |
+| `STORIES_PER_HOUR` | `60` | Game previews, recaps and power rankings Scrappy may write per hour (the rest get the plain version) |
 
 To find a different team's ESPN ID, visit
 `https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams`
