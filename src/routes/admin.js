@@ -5,6 +5,7 @@ const { rateLimit, isSafeId, safeHttpUrl } = require('../security');
 const { getSport } = require('../sports');
 const sso = require('../sso');
 const seo = require('../seo');
+const backup = require('../backup');
 
 // "ESPN, ESPN2" or ['ESPN', 'ESPN2'] -> ['ESPN', 'ESPN2'], trimmed and capped.
 function nameList(value) {
@@ -298,6 +299,21 @@ function createAdminRouter({ env = process.env, fetchImpl } = {}) {
     }
     db.moveOidc(subject, target.id);
     return res.json({ ok: true });
+  });
+
+  // Database backups (src/backup.js): the list, and "Back up now".
+  router.get('/backups', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ backups: backup.list(env), dir: backup.backupDir(env), enabled: env.BACKUPS !== 'false' });
+  });
+
+  router.post('/backups', async (req, res) => {
+    try {
+      const r = await backup.runBackup({ env, manual: true });
+      res.json({ ok: true, ...r });
+    } catch (err) {
+      res.status(500).json({ error: `Backup failed: ${err.message}` });
+    }
   });
 
   return router;

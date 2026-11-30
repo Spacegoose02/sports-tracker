@@ -130,6 +130,13 @@
       <div class="sso-filter"><input type="search" id="usersFilter" placeholder="Find a user by name or email" aria-label="Find a user" /></div>
       <div id="usersList"></div>
     </section>
+
+    <section id="backupSection">
+      <h2 class="section-title">Backups</h2>
+      <p class="admin-note">A copy of the database (accounts, follows, leagues, picks, radio and TV fixes, sign-in providers) is saved every night into the <code>backups</code> folder next to it, and kept for 14 days. To restore one, stop the container, copy it over <code>cfb-tracker.db</code> (delete the <code>-wal</code> and <code>-shm</code> files beside it), then start it again.</p>
+      <p><button type="button" class="btn" id="backupNow">Back up now</button> <span id="backupMsg" class="admin-note" role="status"></span></p>
+      <div id="backupList"></div>
+    </section>
   </div>
 </main>
 
