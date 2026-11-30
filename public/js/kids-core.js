@@ -11,9 +11,9 @@
   // Which kind of game a sport key is, for words and point values.
   const FAMILY = {
     cfb: 'football', nfl: 'football',
-    nba: 'basketball', mcbb: 'basketball', wnba: 'basketball',
-    mlb: 'baseball', cbase: 'baseball',
-    nhl: 'hockey',
+    nba: 'basketball', mcbb: 'basketball', wcbb: 'basketball', wnba: 'basketball',
+    mlb: 'baseball', cbase: 'baseball', csoft: 'baseball',
+    nhl: 'hockey', mchky: 'hockey', wchky: 'hockey',
     epl: 'soccer', mls: 'soccer', ucl: 'soccer', msoc: 'soccer', wsoc: 'soccer',
     ufc: 'fighting', nascar: 'racing', f1: 'racing', golf: 'golf',
   };

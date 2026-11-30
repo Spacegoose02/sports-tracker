@@ -1,5 +1,5 @@
 // The playoff hub (/brackets.html): the College Football Playoff bracket,
-// every bowl game, the March Madness bracket, and the family bracket
+// every bowl game, the men's and women's March Madness brackets, and the family bracket
 // challenge (pick each game before it starts; later rounds are worth more).
 // Picks belong to the Kids Zone players and save like the rest of their
 // data: on this device, or on the account when signed in (kids.js).
@@ -8,12 +8,12 @@
   const esc = CFB.esc;
   const B = BracketsCore;
 
-  const VIEWS = { cfp: 'cfb', bowls: 'cfb', mm: 'mcbb' };
+  const VIEWS = { cfp: 'cfb', bowls: 'cfb', mm: 'mcbb', wmm: 'wcbb' };
   const params = new URLSearchParams(location.search);
   const month = new Date().getMonth();
   const state = {
     view: VIEWS[params.get('view')] ? params.get('view') : (month === 2 || month === 3 ? 'mm' : 'cfp'),
-    season: { cfb: null, mcbb: null },
+    season: { cfb: null, mcbb: null, wcbb: null },
     data: {},
     note: null,
     timer: null,
@@ -59,7 +59,7 @@
         const prev = await fetchSeason(sport, season - 1);
         if (!prev.empty) {
           state.season[sport] = season - 1;
-          state.note = sport === 'mcbb'
+          state.note = B.isTournament(sport)
             ? `The ${season} bracket fills in on Selection Sunday in mid-March. Here's how ${season - 1} played out.`
             : `The ${season} bowls aren't set yet. Here's the ${season - 1} postseason.`;
         }
@@ -89,7 +89,7 @@
     if (!t) return '<div class="bk-team tbd"><span class="bk-name">TBD</span></div>';
     if (t.placeholder || !realTeam(t)) return `<div class="bk-team tbd"><span class="bk-name">${esc(t.placeholder ? t.name || 'TBD' : 'TBD')}</span></div>`;
     const sport = opts.sport;
-    const seed = t.seed || (sport === 'mcbb' ? t.curatedRank : null);
+    const seed = t.seed || (B.isTournament(sport) ? t.curatedRank : null);
     const prefix = seed ? `<span class="bk-seed">${esc(seed)}</span>` : (t.curatedRank ? `<span class="bk-rank">#${esc(t.curatedRank)}</span>` : '');
     const st = g.status && g.status.state;
     const winnerId = B.winnerOf(g);
@@ -253,7 +253,7 @@
 
   function renderMm(data) {
     if (data.empty) return '<div class="empty-note">No tournament games for this season yet. The bracket fills in on Selection Sunday in mid-March.</div>';
-    const opts = { sport: 'mcbb', pickable: true };
+    const opts = { sport: sportKey(), pickable: true };
     return `
       ${data.firstFour && data.firstFour.length ? `
         <h3 class="bk-region">First Four <span class="bk-points">1 pt</span></h3>
@@ -337,7 +337,7 @@
 
   function renderChallenge(data) {
     const sport = sportKey();
-    el('challengeHelp').textContent = sport === 'mcbb'
+    el('challengeHelp').textContent = B.isTournament(sport)
       ? 'Pick each tournament game before tip-off, round by round as the matchups are set. Points double every round: 1 for the First Four and Round of 64, then 2, 4, 8, 16, and 32 for the title game.'
       : 'Pick the winner of every playoff game and bowl before kickoff. Bowls are worth 1 point. Playoff rounds are worth 1, 2, 4, and 8 points, so the title game can swing it.';
     renderPlayers();
@@ -355,7 +355,7 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    el('seasonLabel').textContent = sport === 'mcbb' ? `${season} tournament` : `${season} season`;
+    el('seasonLabel').textContent = B.isTournament(sport) ? `${season} tournament` : `${season} season`;
     el('seasonNext').disabled = season >= B.defaultSeason(sport);
     if (!data) return;
     const body = state.view === 'cfp' ? renderCfp(data) : state.view === 'bowls' ? renderBowls(data) : renderMm(data);

@@ -204,7 +204,7 @@ const Wall = (function () {
     const n = Math.max(a.length, h.length);
     if (!n) return '';
     const prefix = (sport && sport.periodPrefix) || 'Q';
-    const regulation = sport && sport.kind === 'baseball' ? 9 : (prefix === 'H' ? 2 : (prefix === 'P' ? 3 : 4));
+    const regulation = sport && sport.kind === 'baseball' ? (sport.innings || 9) : (prefix === 'H' ? 2 : (prefix === 'P' ? 3 : (prefix === 'Set ' ? 5 : 4)));
     const isMlb = sport && sport.kind === 'baseball';
     const extra = n - regulation;
     const label = (i) => {

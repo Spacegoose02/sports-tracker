@@ -31,8 +31,10 @@ const COMPARE_STATS = {
   nfl: [['total yards', 'Total Yards']],
   nba: [['field goal %', 'Field Goal %'], ['fg%', 'Field Goal %']],
   mcbb: [['field goal %', 'Field Goal %'], ['fg%', 'Field Goal %']],
+  wcbb: [['field goal %', 'Field Goal %'], ['fg%', 'Field Goal %']],
   mlb: [['hits', 'Hits']],
   cbase: [['hits', 'Hits']],
+  csoft: [['hits', 'Hits']],
   nhl: [['shots', 'Shots on Goal'], ['shotstotal', 'Shots on Goal'], ['sog', 'Shots on Goal']],
 };
 
@@ -74,7 +76,7 @@ function side(c, sportKey) {
     logo: safeHttpUrl(c.logo) || null,
     color: /^#[0-9a-fA-F]{6}$/.test(c.color || '') ? c.color : null,
     record: c.record || (c.records && c.records[0] && c.records[0].summary) || null,
-    rank: ['cfb', 'mcbb', 'cbase', 'msoc', 'wsoc'].includes(sportKey) ? rank : null,
+    rank: ['cfb', 'mcbb', 'wcbb', 'cbase', 'csoft', 'msoc', 'wsoc', 'wvb', 'mchky', 'wchky'].includes(sportKey) ? rank : null,
     score: c.score === undefined ? null : c.score,
     homeAway: c.homeAway || null,
     winner: !!c.winner,
