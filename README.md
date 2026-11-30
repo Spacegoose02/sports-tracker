@@ -897,6 +897,8 @@ BingeBandit's Sports data settings instead.
 | `NCAA_API_BASE` | *(unset: fallback off)* | Your ncaa-api instance, used as a fallback if ESPN is down |
 | `NCAA_API_DIVISION` | `fbs` | Division for ncaa-api fallback scoreboard calls |
 | `CACHE_TTL_SECONDS` | `20` | How long scoreboard responses are cached in memory |
+| `STALE_KEEP_HOURS` | `24` | How long a last good copy is kept to show when ESPN or another source fails (see [When ESPN goes down](#when-espn-goes-down)) |
+| `UPSTREAM_CACHE_DISK` | *(on)* | Set to `false` to keep last good copies in memory only, not in the SQLite file |
 | `NEWS_FEEDS_JSON` | *(public ESPN / CBS Sports / Yahoo Sports CFB feeds)* | Optional JSON array of `{"name":"...","url":"..."}` to override the News tab's RSS feeds entirely |
 | `NEWS_FETCH_OG_IMAGES` | `1` (on) | Set to `0` to stop fetching each article's `og:image` for the News tab — faster/fewer outbound requests, but back to whatever (if anything) the RSS feed itself embedded |
 | `YOUTUBE_CHANNELS_JSON` | *(your 7 Dynacat channels)* | Optional JSON array of `{"id":"UC...","name":"..."}` to override the Videos tab's channel list entirely |
@@ -957,6 +959,24 @@ and search for the team, or check the URL on ESPN's team page
 - If ESPN's API errors out, the app automatically retries the same request
   against your ncaa-api instance and tags the response so you know which
   source served it (shown in the small text under the page title).
+
+## When ESPN goes down
+
+Almost everything on the site comes from ESPN's public API, so the app is
+built to ride out its hiccups:
+
+- **Last good copy, not a blank page.** Every upstream answer (ESPN, the
+  CollegeFootballData.com stats, news feeds) is kept for 24 hours after it
+  expires. If the next fetch fails, the site serves that copy and the page
+  shows a slim banner: "Showing what we had 6 min ago". The banner goes
+  away by itself on the next fresh answer.
+- **Survives a restart.** Last good copies are also saved to the SQLite
+  file (`upstream_cache` table, at most once a minute per item, pruned
+  after 24 hours), so restarting the container mid-outage still has data.
+- API answers built from an old copy carry an `X-Data-Stale-Since` header
+  (the time that copy was fetched) and are never cached by the browser.
+- `STALE_KEEP_HOURS` (default `24`) sets how long old copies are kept;
+  `UPSTREAM_CACHE_DISK=false` keeps them in memory only.
 
 ## Security
 

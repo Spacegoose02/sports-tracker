@@ -2075,3 +2075,17 @@ nav.top-nav .account-link .account-icon { display: none; }
 .user-card button.remove { border-color: var(--loss); color: var(--loss); }
 .user-invite { font-size: 0.82rem; color: var(--text-dim); }
 .user-invite p { margin: 0 0 6px; }
+
+/* Shown when the server is serving its last good copy (ESPN down). */
+.stale-banner {
+  background: #fff4d6;
+  color: #5c4200;
+  border-bottom: 1px solid #e8c766;
+  font-size: 0.85rem;
+  padding: 6px 16px;
+  text-align: center;
+}
+.stale-banner[hidden] { display: none; }
+@media (prefers-color-scheme: dark) {
+  .stale-banner { background: #3a2f10; color: #f3dc9a; border-color: #6b5520; }
+}

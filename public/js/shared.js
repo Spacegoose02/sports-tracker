@@ -180,11 +180,42 @@ const CFB = (function () {
     if (foot && sportKey !== DEFAULT_SPORT) foot.textContent = `Stat Scraps · ${sport().label}`;
   }
 
+  // When ESPN (or another source) is down, the server answers with its last
+  // good copy and an X-Data-Stale-Since header; a slim banner says how old
+  // the data is, and goes away on the next fresh answer.
+  let staleSince = null;
+  function showStale(since) {
+    if (typeof document === 'undefined' || !document.body || !document.createElement) return;
+    let bar = document.getElementById('staleBanner');
+    if (!since) {
+      staleSince = null;
+      if (bar) bar.hidden = true;
+      return;
+    }
+    const t = Date.parse(since);
+    if (!Number.isFinite(t)) return;
+    if (!staleSince || t < staleSince) staleSince = t;
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'staleBanner';
+      bar.className = 'stale-banner';
+      bar.setAttribute('role', 'status');
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+    const mins = Math.max(1, Math.round((Date.now() - staleSince) / 60000));
+    const age = mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} hr`;
+    bar.textContent = `Live data is having trouble right now. Showing what we had ${age} ago; it will refresh on its own.`;
+    bar.hidden = false;
+  }
+
   async function getJson(url, opts) {
     const res = await fetch(url, opts);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || `Request failed: ${res.status}`);
+    }
+    if (res.headers && typeof res.headers.get === 'function' && String(url).startsWith('/api/')) {
+      try { showStale(res.headers.get('X-Data-Stale-Since')); } catch (e) { /* ignore */ }
     }
     return res.json();
   }
