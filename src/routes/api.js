@@ -16,6 +16,7 @@ const search = require('../search');
 const home = require('../home');
 const teamstats = require('../teamstats');
 const overrides = require('../overrides');
+const conferences = require('../conferences');
 const { buildNotableFeed } = require('../notable');
 const { isSafeId } = require('../security');
 const { getSport, DEFAULT_SPORT, SPORT_GROUPS, publicSportList } = require('../sports');
@@ -196,6 +197,32 @@ router.get('/standings', async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(502).json({ error: 'Could not load standings', detail: err.message });
+  }
+});
+
+// Conference hubs (src/conferences.js): the directory, and one
+// conference's standings, games, title race and news filter key.
+router.get('/conferences', async (req, res) => {
+  try {
+    if (!req.sport.standings || req.sport.teams === false) return res.json({ sport: req.sport.key, conferences: [] });
+    const group = /^\d{1,4}$/.test(String(req.query.group || '')) ? Number(req.query.group) : undefined;
+    res.json({ sport: req.sport.key, conferences: await conferences.listConferences(req.sport, { group }) });
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load conferences', detail: err.message });
+  }
+});
+
+router.get('/conference', async (req, res) => {
+  try {
+    const conf = String(req.query.conf || '').trim().slice(0, 80);
+    if (!conf) return res.status(400).json({ error: 'conf is required' });
+    if (!req.sport.standings || req.sport.teams === false) return res.status(404).json({ error: 'This sport has no conferences' });
+    const group = /^\d{1,4}$/.test(String(req.query.group || '')) ? Number(req.query.group) : undefined;
+    const data = await conferences.getConference(req.sport, { conf, group });
+    if (!data) return res.status(404).json({ error: 'Unknown conference' });
+    res.json({ ...data, games: overrides.applyToGames(data.games, req.sport.key) });
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load the conference', detail: err.message });
   }
 });
 

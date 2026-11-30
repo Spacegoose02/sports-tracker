@@ -311,6 +311,14 @@ football, so existing bookmarks and the Dynacat widget keep working.
   method once it's over), and each NASCAR race shows the top 10 of the
   running order. The home page covers the last 30 days and the next 60;
   Upcoming shows the next 60. They have no team pages, follows or standings.
+- **Conference hubs** (`/conference.html?sport=cfb&conf=SEC`): one page
+  per conference for every college sport with standings, with the
+  standings, this week's games split into conference and non-conference,
+  the title race (college football) and conference news. Without `conf`
+  it lists every conference; conference names on the Standings page link
+  to their hub, and "Conferences" is in the More menu. APIs:
+  `/api/conferences?sport=` and `/api/conference?sport=&conf=` (abbreviation
+  or full name; `group=81` for FCS).
 - To add a league ESPN covers, add one entry to `src/sports.js`.
 
 ## Following teams
