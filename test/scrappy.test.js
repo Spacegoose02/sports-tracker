@@ -241,3 +241,27 @@ test('SCRAPPY_PROVIDER=ollama picks Ollama even with a Claude key', () => {
   const off = createScrappy({ env: { SCRAPPY_PROVIDER: 'ollama' } });
   assert.strictEqual(off.enabled, false);
 });
+
+test('SCRAPPY_REQUIRE_ACCOUNT keeps Scrappy to signed-in accounts', async () => {
+  const client = fakeClient([{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hi!' }] }]);
+  const app = await start({ ...BASE, ANTHROPIC_API_KEY: 'test', SCRAPPY_REQUIRE_ACCOUNT: 'true' }, { client });
+  try {
+    assert.deepStrictEqual(await (await fetch(`${app.url}/api/scrappy`)).json(), { enabled: false });
+    const res = await post(app.url, { messages: [{ role: 'user', content: 'hi' }] });
+    assert.strictEqual(res.status, 401);
+    assert.strictEqual(client.calls.length, 0);
+    const signup = await fetch(`${app.url}/api/account/signup`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: `scrappy-${Date.now()}@example.com`, password: 'long-enough-pw' }),
+    });
+    const cookie = signup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+    assert.deepStrictEqual(await (await fetch(`${app.url}/api/scrappy`, { headers: { Cookie: cookie } })).json(), { enabled: true });
+    const ok = await fetch(`${app.url}/api/scrappy/chat`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+    });
+    assert.strictEqual(ok.status, 200);
+  } finally {
+    await app.close();
+  }
+});

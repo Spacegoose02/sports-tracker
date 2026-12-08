@@ -291,17 +291,17 @@ function fillById(html, id, inner) {
 function applyRender(html, out) {
   if (!out) return html;
   let page = html;
-  if (out.title) page = page.replace(/<title>[^<]*<\/title>/i, `<title>${esc(out.title)} &middot; Stat Scraps</title>`);
+  if (out.title) page = page.replace(/<title>[^<]*<\/title>/i, () => `<title>${esc(out.title)} &middot; Stat Scraps</title>`);
   if (out.description) {
     const tag = `<meta name="description" content="${esc(out.description)}" />`;
-    page = /<meta name="description"[^>]*>/i.test(page) ? page.replace(/<meta name="description"[^>]*>/i, tag) : page.replace(/<\/title>/i, `</title>\n${tag}`);
+    page = /<meta name="description"[^>]*>/i.test(page) ? page.replace(/<meta name="description"[^>]*>/i, () => tag) : page.replace(/<\/title>/i, () => `</title>\n${tag}`);
   }
   Object.entries(out.fill || {}).forEach(([id, inner]) => { page = fillById(page, id, inner); });
   if (out.jsonLd) {
     // A data block, not a script: the CSP doesn't apply, and "<" is
     // escaped so nothing in it can close the tag.
     const json = JSON.stringify(out.jsonLd).replace(/</g, '\\u003c');
-    page = page.replace(/<\/head>/i, `<script type="application/ld+json">${json}</script>\n</head>`);
+    page = page.replace(/<\/head>/i, () => `<script type="application/ld+json">${json}</script>\n</head>`);
   }
   return page;
 }

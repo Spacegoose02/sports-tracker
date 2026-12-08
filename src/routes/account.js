@@ -18,8 +18,8 @@ const { rateLimit, isSafeId, safeHttpUrl } = require('../security');
 const { getSport } = require('../sports');
 const recapLib = require('../recap');
 const { buildNotableFeed } = require('../notable');
+const { SESSION_DAYS, sessionUserId } = require('../auth');
 
-const SESSION_DAYS = 30;
 const MIN_PASSWORD = 8;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 // Compared against when an email has no account, so a wrong email takes as
@@ -78,11 +78,12 @@ function seasonWeek(src) {
 
 function signIn(req, user) {
   req.session.userId = user.id;
+  req.session.signedInAt = Date.now();
   req.sessionOptions.maxAge = SESSION_DAYS * 24 * 60 * 60 * 1000;
 }
 
 function currentUser(req) {
-  const id = req.session && req.session.userId;
+  const id = sessionUserId(req);
   return id ? db.getUser(id) : null;
 }
 
@@ -183,7 +184,10 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
   });
 
   router.post('/logout', (req, res) => {
-    if (req.session) delete req.session.userId;
+    if (req.session) {
+      delete req.session.userId;
+      delete req.session.signedInAt;
+    }
     res.json({ ok: true });
   });
 
@@ -361,7 +365,7 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
     const sub = req.body && req.body.subscription;
     const endpoint = sub && safeHttpUrl(sub.endpoint);
     const keys = sub && sub.keys;
-    if (!endpoint || !endpoint.startsWith('https://') || !keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string'
+    if (!endpoint || !push.isAllowedPushEndpoint(sub.endpoint, env) || !keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string'
       || keys.p256dh.length > 200 || keys.auth.length > 100 || sub.endpoint.length > 1000) {
       return res.status(400).json({ error: 'Invalid push subscription' });
     }

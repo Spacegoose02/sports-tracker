@@ -56,6 +56,7 @@ services:
       # SEARXNG_URL: ""                   # web search via your SearXNG instead
       # SCRAPPY_RATE_PER_MINUTE: "8"      # messages per visitor IP
       # SCRAPPY_RATE_PER_DAY: "100"
+      # SCRAPPY_REQUIRE_ACCOUNT: "true"   # only signed-in accounts can chat
       # NEWS_FEEDS_JSON: '[{"name":"ESPN","url":"https://example.com/feed.rss"}]'
       # RECRUITING_FEEDS_JSON: '[{"name":"On3","url":"https://example.com/feed.rss"}]'
       # YOUTUBE_CHANNELS_JSON: '[{"id":"UC...","name":"Channel"}]'

@@ -79,6 +79,26 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
       sameSite: 'lax',
     })
   );
+  // Over HTTPS (directly, or behind a proxy that TRUST_PROXY trusts), the
+  // session cookie is marked Secure so a browser never sends it over plain
+  // http. Plain-http LAN access keeps working.
+  app.use((req, res, next) => {
+    if (req.secure && req.sessionOptions) req.sessionOptions.secure = true;
+    next();
+  });
+  // Behind a reverse proxy without TRUST_PROXY, every visitor looks like the
+  // proxy's IP, so one person can use up the login and Scrappy limits for
+  // everyone. Say so once in the log.
+  if (!env.TRUST_PROXY) {
+    let warned = false;
+    app.use((req, res, next) => {
+      if (!warned && req.get('x-forwarded-for')) {
+        warned = true;
+        logger.warn('[security] Requests are arriving through a reverse proxy (X-Forwarded-For is set) but TRUST_PROXY is not. Rate limits see every visitor as the proxy. Set TRUST_PROXY=1 (one proxy hop).');
+      }
+      next();
+    });
+  }
 
   // SSO_* env vars become a provider the first time they're seen; after
   // that providers are edited in Admin.

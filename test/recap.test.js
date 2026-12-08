@@ -137,7 +137,7 @@ test('settings, send-now, and the feed-key endpoints for Home Assistant and Den 
 
     // A device with alerts on gets the recap.
     const userId = me.user.id;
-    db.savePushSubscription(userId, { endpoint: 'https://push.example.com/recap', keys: { p256dh: 'p', auth: 'a' } });
+    db.savePushSubscription(userId, { endpoint: 'https://fcm.googleapis.com/fcm/send/recap', keys: { p256dh: 'p', auth: 'a' } });
 
     res = await call('/api/account/recap/now', { method: 'POST' });
     assert.strictEqual(res.status, 200);
@@ -184,7 +184,7 @@ test('the scheduler sends each opted-in user one recap a day, falling back witho
     const fan = db.createUser({ email: 'morning@example.com', displayName: 'Pat' });
     db.addFollow(fan.id, { sport: 'cfb', id: '259', name: 'Virginia Tech Hokies' });
     db.updateUser(fan.id, { recapEnabled: true, recapTime: '07:30', recapTz: 'America/Los_Angeles' });
-    db.savePushSubscription(fan.id, { endpoint: 'https://push.example.com/morning', keys: { p256dh: 'p', auth: 'a' } });
+    db.savePushSubscription(fan.id, { endpoint: 'https://fcm.googleapis.com/fcm/send/morning', keys: { p256dh: 'p', auth: 'a' } });
     // Opted out: never gets one.
     const off = db.createUser({ email: 'nope@example.com' });
     db.addFollow(off.id, { sport: 'cfb', id: '259' });
@@ -196,11 +196,11 @@ test('the scheduler sends each opted-in user one recap a day, falling back witho
     assert.strictEqual(recapper.scrappy, false);
 
     await recapper.runDue({ now: Date.parse('2026-11-02T15:00:00Z') }); // 7:00 local
-    assert.strictEqual(pushes.filter((p) => p.to.includes('https://push.example.com/morning')).length, 0);
+    assert.strictEqual(pushes.filter((p) => p.to.includes('https://fcm.googleapis.com/fcm/send/morning')).length, 0);
 
     await recapper.runDue({ now: NOW }); // 7:45 local
     await recapper.runDue({ now: NOW + 60 * 1000 });
-    const mine = pushes.filter((p) => p.to.includes('https://push.example.com/morning'));
+    const mine = pushes.filter((p) => p.to.includes('https://fcm.googleapis.com/fcm/send/morning'));
     assert.strictEqual(mine.length, 1, 'once a day');
     assert.strictEqual(mine[0].payload.title, 'Virginia Tech Hokies won!');
     assert.strictEqual(db.getRecap(fan.id).source, 'basic');

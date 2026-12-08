@@ -11,7 +11,7 @@ const db = require('../src/db');
 const alerts = require('../src/alerts');
 const { matchesSchool } = require('../src/schools');
 
-const sub = (n) => ({ endpoint: `https://push.example.com/${n}`, keys: { p256dh: 'p', auth: 'a' } });
+const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'p', auth: 'a' } });
 
 function person(name, follows, prefs) {
   const user = db.createUser({ email: `${name}${Math.random()}@example.com` });
@@ -43,7 +43,7 @@ test('a top 10 team losing a final alerts people who asked, once', async () => {
   ], new Set(), { now, send });
   await alerts.checkGames('cfb', [final('u1', 4, null, 20, 27)], new Set(), { now, send });
   assert.deepStrictEqual(sent.map((s) => s.payload.title), ['Upset! Unranked Blue Devils beats No. 4 Tigers']);
-  assert.deepStrictEqual(sent[0].to, [`https://push.example.com/upset-${fan.id}`]);
+  assert.deepStrictEqual(sent[0].to, [`https://fcm.googleapis.com/fcm/send/upset-${fan.id}`]);
 
   // Yesterday's final after a restart stays quiet.
   await alerts.checkGames('cfb', [final('u4', 2, null, 3, 10)], new Set(), { now: now + 24 * 3600e3, send });
@@ -67,7 +67,7 @@ test('a followed team\'s line moving 3 points alerts once', async () => {
   await alerts.checkGames('cfb', [pre(-8)], followed, { now, send });
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(sent[0].payload.body, 'Now Hokies -6.5, opened Hokies -3');
-  assert.deepStrictEqual(sent[0].to, [`https://push.example.com/line-${fan.id}`]);
+  assert.deepStrictEqual(sent[0].to, [`https://fcm.googleapis.com/fcm/send/line-${fan.id}`]);
 
   // ESPN's opening line wins over the first one seen.
   const other = { ...pre(2, -1.5), id: 'l2' };

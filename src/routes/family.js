@@ -20,9 +20,10 @@ const db = require('../db');
 const family = require('../family');
 const brackets = require('../brackets');
 const { rateLimit } = require('../security');
+const { sessionUserId } = require('../auth');
 
 function requireUser(req, res, next) {
-  const id = req.session && req.session.userId;
+  const id = sessionUserId(req);
   const user = id ? db.getUser(id) : null;
   if (!user) return res.status(401).json({ error: 'Sign in first' });
   req.user = user;

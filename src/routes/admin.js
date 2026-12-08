@@ -1,5 +1,5 @@
 const express = require('express');
-const { checkPassword, requireAdmin } = require('../auth');
+const { checkPassword, requireAdmin, isAdminSession, startAdminSession } = require('../auth');
 const db = require('../db');
 const { rateLimit, isSafeId, safeHttpUrl } = require('../security');
 const { getSport } = require('../sports');
@@ -115,7 +115,7 @@ function createAdminRouter({ env = process.env, fetchImpl } = {}) {
   router.post('/login', loginLimiter, (req, res) => {
     const { password } = req.body || {};
     if (checkPassword(password, req.app.locals.adminPassword)) {
-      req.session.isAdmin = true;
+      startAdminSession(req, req.app.locals.adminPassword);
       return res.json({ ok: true });
     }
     return res.status(401).json({ error: 'Incorrect password' });
@@ -127,7 +127,7 @@ function createAdminRouter({ env = process.env, fetchImpl } = {}) {
   });
 
   router.get('/status', (req, res) => {
-    res.json({ loggedIn: !!(req.session && req.session.isAdmin) });
+    res.json({ loggedIn: isAdminSession(req, { env }) });
   });
 
   // Everything below requires an active admin session.

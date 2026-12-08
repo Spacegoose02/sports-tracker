@@ -29,6 +29,34 @@ function vapidKeys(env = process.env) {
   return keys;
 }
 
+// Push subscriptions come from the browser, and the server later POSTs to
+// their endpoint. Only the browsers' own push services are accepted, so an
+// account can't point the server at a machine on the home network. Extra
+// host suffixes can be added with PUSH_ENDPOINT_HOSTS (comma separated).
+const PUSH_HOSTS = [
+  'fcm.googleapis.com', // Chrome, Edge on Android, Brave, Opera, Samsung
+  'push.services.mozilla.com', // Firefox
+  'notify.windows.com', // Edge on Windows
+  'push.apple.com', // Safari, iOS home-screen apps
+];
+
+function allowedPushHosts(env = process.env) {
+  const extra = String(env.PUSH_ENDPOINT_HOSTS || '').split(',').map((h) => h.trim().toLowerCase().replace(/^\.+/, '')).filter(Boolean);
+  return [...PUSH_HOSTS, ...extra];
+}
+
+function isAllowedPushEndpoint(endpoint, env = process.env) {
+  let url;
+  try {
+    url = new URL(String(endpoint || ''));
+  } catch (err) {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return false;
+  const host = url.hostname.toLowerCase();
+  return allowedPushHosts(env).some((h) => host === h || host.endsWith(`.${h}`));
+}
+
 // Sends one notification to each subscription. Subscriptions the browser
 // has dropped (404/410) are deleted. Returns how many were delivered.
 async function sendToSubscriptions(subscriptions, payload, { send = webpush.sendNotification } = {}) {
@@ -36,6 +64,8 @@ async function sendToSubscriptions(subscriptions, payload, { send = webpush.send
   const body = JSON.stringify(payload);
   let delivered = 0;
   await Promise.all(subscriptions.map(async (sub) => {
+    // Subscriptions saved before the check above are skipped, not sent to.
+    if (!isAllowedPushEndpoint(sub.endpoint)) return;
     try {
       await send({ endpoint: sub.endpoint, keys: sub.keys }, body, { TTL: 60 * 60 });
       delivered += 1;
@@ -47,4 +77,4 @@ async function sendToSubscriptions(subscriptions, payload, { send = webpush.send
   return delivered;
 }
 
-module.exports = { vapidKeys, sendToSubscriptions };
+module.exports = { vapidKeys, sendToSubscriptions, isAllowedPushEndpoint, PUSH_HOSTS };
