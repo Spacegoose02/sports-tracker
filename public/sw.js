@@ -14,12 +14,12 @@
  *
  * Bump VERSION to throw away every old cache on the next visit.
  */
-const VERSION = 'v18';
+const VERSION = 'v19';
 const STATIC_CACHE = `cfb-static-${VERSION}`;
 const PAGE_CACHE = `cfb-pages-${VERSION}`;
 const API_CACHE = `cfb-api-${VERSION}`;
 const ASSET_CACHE = `cfb-assets-${VERSION}`;
-const ASSET_MAX_ENTRIES = 40;
+const ASSET_MAX_ENTRIES = 80;
 const KEEP = [STATIC_CACHE, PAGE_CACHE, API_CACHE, ASSET_CACHE];
 
 const PRECACHE = [

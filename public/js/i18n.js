@@ -231,8 +231,15 @@
     locale: lang === 'es' ? 'es' : undefined,
   };
 
-  // The Spanish dictionary script loads right after this one; it calls
-  // register(), which translates what's on the page so far. Start observing
-  // now so nothing parsed after this point slips through.
-  if (lang !== 'en') start();
+  // The Spanish dictionary (js/i18n-es.js, the largest script on the site)
+  // is only fetched for Spanish readers: it's written in right after this
+  // script, so it still runs before the rest of the page is parsed. It
+  // calls register(), which translates what's on the page so far. Start
+  // observing now so nothing parsed after this point slips through.
+  if (lang !== 'en') {
+    start();
+    if (lang === 'es' && !window.I18nEsLoaded && typeof document.write === 'function' && document.readyState === 'loading') {
+      document.write('<script src="/js/i18n-es.js"><\/script>');
+    }
+  }
 })();

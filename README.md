@@ -151,7 +151,12 @@ hidden while the game is live.
   29 files (145 KB gzipped) to 4 (about 99 KB). Bundles are named after
   their contents (`/assets/js-<hash>.js`) and cached for a year, so a
   repeat visit downloads nothing and a new version can never be mixed
-  with an old one. Load order is exactly what each page lists.
+  with an old one. Load order is exactly what each page lists. The files
+  most pages share (styles.css, shared.js, the theme and language
+  scripts) go in a core bundle of their own that every page reuses, so
+  moving from page to page downloads only that page's own code: about
+  15 KB instead of about 60 KB. The Spanish dictionary is only fetched
+  for Spanish readers.
   `BUNDLE_ASSETS=false` turns it off; `true` turns it on in development.
 - **First view rendered on the server.** The home page, scores, team and
   game pages arrive with their games, scores and team details already in

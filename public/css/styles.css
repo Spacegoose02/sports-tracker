@@ -2110,3 +2110,13 @@ nav.top-nav .account-link .account-icon { display: none; }
 
 /* Server-rendered game cards (src/ssr.js) link their status to the game. */
 .game-card .status-row > a { color: inherit; text-decoration: none; }
+
+/* Load errors (shared.js adds the Try again button). */
+.empty-note.load-failed { font-style: normal; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.retry-btn {
+  font: inherit; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+  padding: 5px 12px; border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+}
+.retry-btn:hover, .retry-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+td.empty-note.load-failed { display: table-cell; }

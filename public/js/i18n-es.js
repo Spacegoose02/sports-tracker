@@ -782,5 +782,6 @@
     [/^(\d+) more games? (?:has|have) no line posted\.$/, function (m) { return m[1] === '1' ? '1 partido más no tiene línea publicada.' : m[1] + ' partidos más no tienen línea publicada.'; }],
   ];
 
+  window.I18nEsLoaded = true;
   window.I18n.register('es', ES, PATTERNS);
 })();
