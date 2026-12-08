@@ -106,8 +106,9 @@ test('every page loads the language and accessibility files in order', () => {
     const html = fs.readFileSync(path.join(PUBLIC, page), 'utf8');
     const boot = html.indexOf('/js/theme-boot.js');
     const i18n = html.indexOf('<script src="/js/i18n.js"></script>');
-    const es = html.indexOf('<script src="/js/i18n-es.js"></script>');
-    assert.ok(boot !== -1 && i18n > boot && es > i18n, `${page}: i18n.js and i18n-es.js must follow theme-boot.js, not deferred`);
+    assert.ok(boot !== -1 && i18n > boot, `${page}: i18n.js must follow theme-boot.js, not deferred`);
+    // i18n.js writes the Spanish dictionary in itself, only for Spanish readers.
+    assert.ok(!html.includes('/js/i18n-es.js'), `${page}: i18n-es.js is loaded by i18n.js, not the page`);
     assert.ok(html.includes('<script src="/js/a11y.js" defer></script>'), `${page}: missing a11y.js`);
     assert.ok(html.indexOf('/css/a11y.css') > html.indexOf('/css/themes.css'), `${page}: a11y.css must load after themes.css`);
   }

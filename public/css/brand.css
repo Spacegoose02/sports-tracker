@@ -36,3 +36,13 @@
 /* Scrappy's head is drawn with its own outline, so show it unclipped. */
 .brand .brand-icon:has(img[src*="scrappy"]) { width: 44px; height: 44px; }
 .brand .brand-icon img[src*="scrappy"] { border-radius: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+
+/* Phones: the one-row header has five icon buttons, which left page names
+   cut short ("Standi…"). Slightly smaller buttons and logo give the name
+   room. */
+@media (max-width: 560px) {
+  header.top .brand .brand-icon:has(img[src*="scrappy"]) { width: 36px; height: 36px; }
+  header.top nav.top-nav { gap: 4px; }
+  header.top nav.top-nav .kid-mode-btn, header.top nav.top-nav .account-link, header.top nav.top-nav .search-btn { min-width: 34px; min-height: 34px; padding: 0 6px; }
+  header.top nav.top-nav .theme-toggle, header.top nav.top-nav .theme-toggle.display-toggle { width: 34px; height: 34px; }
+}

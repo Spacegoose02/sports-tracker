@@ -1261,3 +1261,32 @@ const CFB = (function () {
     if (e.target && e.target.closest && e.target.closest('[data-stop-propagation]')) e.stopPropagation();
   }, true);
 }());
+
+// "Could not load ..." notes get a Try again button, on every page, without
+// each page wiring its own: a load error usually means ESPN or the network
+// hiccuped, and a reload is the quickest way back.
+(function () {
+  if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || !document.body || !document.body.querySelectorAll) return;
+  const FAILED = /^(Could not load|Couldn't load)\b/;
+  function addRetry(note) {
+    if (note.dataset.retry || note.querySelector('a, button') || !FAILED.test(note.textContent.trim())) return;
+    note.dataset.retry = '1';
+    note.classList.add('load-failed');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'retry-btn';
+    btn.textContent = 'Try again';
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); location.reload(); });
+    note.appendChild(document.createTextNode(' '));
+    note.appendChild(btn);
+  }
+  function scan(node) {
+    if (node.nodeType !== 1) return;
+    if (node.classList.contains('empty-note')) addRetry(node);
+    node.querySelectorAll('.empty-note').forEach(addRetry);
+  }
+  scan(document.body);
+  new MutationObserver((records) => {
+    records.forEach((r) => r.addedNodes.forEach(scan));
+  }).observe(document.body, { childList: true, subtree: true });
+})();

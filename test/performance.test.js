@@ -73,6 +73,35 @@ test('runs of tags become one minified, fingerprinted file each, in order', () =
   assert.strictEqual(scope.r, 2);
 });
 
+test('files most pages share go in a core bundle that every such page reuses', () => {
+  const head = '<link rel="stylesheet" href="/css/base.css" />\n<link rel="stylesheet" href="/css/theme.css" />\n';
+  const dir = tmpPublic({
+    'css/base.css': '.base { color: red; }',
+    'css/theme.css': '.theme { color: blue; }',
+    'css/one.css': '.one { color: green; }',
+    'css/two.css': '.two { color: gray; }',
+    'js/shared.js': 'var Shared = 1',
+    'js/one.js': 'var One = Shared + 1',
+    'js/two.js': 'var Two = Shared + 2',
+    'one.html': `${head}<link rel="stylesheet" href="/css/one.css" />\n<script src="/js/shared.js"></script>\n<script src="/js/one.js"></script>`,
+    'two.html': `${head}<link rel="stylesheet" href="/css/two.css" />\n<script src="/js/shared.js"></script>\n<script src="/js/two.js"></script>`,
+    'three.html': head,
+  });
+  const assets = createAssets({ publicDir: dir, env: { BUNDLE_ASSETS: 'true' }, logger: { warn() {} } });
+  const urlsOf = (f) => [...assets.rewrite(fs.readFileSync(path.join(dir, f), 'utf8')).matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
+  const one = urlsOf('one.html');
+  const two = urlsOf('two.html');
+  // css core, css page, js core, js page.
+  assert.strictEqual(one.length, 4, one.join(' '));
+  assert.strictEqual(one[0], two[0], 'same core stylesheet bundle');
+  assert.strictEqual(one[2], two[2], 'same core script bundle');
+  assert.notStrictEqual(one[3], two[3]);
+  assert.notStrictEqual(one[1], two[1]);
+  const core = assets.bundles.get(one[0].slice(8)).body;
+  assert.ok(core.indexOf('.base') < core.indexOf('.theme') && !core.includes('.one'));
+  assert.ok(assets.bundles.get(one[1].slice(8)).body.includes('.one'));
+});
+
 test('a file that changes gets a new bundle name', () => {
   const dir = tmpPublic({ 'js/a.js': 'var A = 1', 'js/b.js': 'var B = 2' });
   const assets = createAssets({ publicDir: dir, env: { BUNDLE_ASSETS: 'true' }, logger: { warn() {} } });
@@ -96,7 +125,8 @@ test('pages are served with bundles, and bundles with a year-long immutable cach
   try {
     const html = await (await fetch(`${app.url}/game.html?id=1`)).text();
     const urls = [...html.matchAll(/<script src="([^"]+)"|<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1] || m[2]);
-    assert.ok(urls.length <= 5, `game page loads ${urls.length} files`);
+    // A shared core bundle and the page's own one for each kind of run.
+    assert.ok(urls.length <= 7, `game page loads ${urls.length} files`);
     assert.ok(urls.every((u) => u.startsWith('/assets/')), urls.join(' '));
     const res = await fetch(`${app.url}${urls[0]}`);
     assert.strictEqual(res.status, 200);

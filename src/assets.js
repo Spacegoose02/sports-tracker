@@ -17,6 +17,13 @@
 // Scripts stay classic scripts: top-level names (CFB, Kids...) are left
 // as they are, so files still share them across bundles.
 //
+// Shared core: files that most pages load (styles.css, shared.js, the
+// theme and language scripts...) would otherwise be inside every page's
+// own bundle, so each new page downloaded them again. When a run starts
+// with such files, that leading part becomes its own bundle, the same on
+// every page that starts the same way, and the rest of the run a second
+// one. Only a leading part is split off, so nothing changes order.
+//
 // On by default when NODE_ENV=production; BUNDLE_ASSETS=false turns it
 // off, BUNDLE_ASSETS=true turns it on anywhere. Off, pages are sent as
 // written. A file esbuild can't parse leaves its run unbundled.
@@ -44,6 +51,25 @@ function createAssets({ publicDir, env = process.env, logger = console } = {}) {
   const minified = new Map(); // file -> { mtimeMs, code }
   const bundles = new Map(); // name -> { body, type }
   const pages = new Map(); // html text -> rewritten html
+  let common = null; // files most pages load (see commonFiles)
+
+  // Files that more than half of the pages in publicDir load.
+  function commonFiles() {
+    if (common) return common;
+    const counts = new Map();
+    let total = 0;
+    try {
+      fs.readdirSync(publicDir).filter((f) => f.endsWith('.html')).forEach((f) => {
+        const html = fs.readFileSync(path.join(publicDir, f), 'utf8');
+        total += 1;
+        const seen = new Set();
+        for (const m of html.matchAll(/(?:src|href)="(\/(?:js|css)\/[A-Za-z0-9._-]+\.(?:js|css))"/g)) seen.add(m[1]);
+        seen.forEach((file) => counts.set(file, (counts.get(file) || 0) + 1));
+      });
+    } catch (err) { /* no pages to count: nothing is common */ }
+    common = new Set([...counts].filter(([, n]) => n > total / 2).map(([file]) => file));
+    return common;
+  }
 
   function minify(file, loader) {
     const full = path.join(publicDir, file);
@@ -89,9 +115,17 @@ function createAssets({ publicDir, env = process.env, logger = console } = {}) {
     const out = [];
     const emit = (group, kind, make) => {
       if (!group.length) return;
-      const url = group.length > 1 ? bundle(group.map((g) => g.file), kind) : null;
-      if (url) out.push(make(url));
-      else out.push(...group.map((g) => g.tag));
+      if (group.length === 1) { out.push(group[0].tag); return; }
+      // The leading files most pages share, then the rest of the run.
+      const shared = commonFiles();
+      let split = 0;
+      while (split < group.length && shared.has(group[split].file)) split += 1;
+      const parts = split > 0 && split < group.length ? [group.slice(0, split), group.slice(split)] : [group];
+      parts.forEach((part) => {
+        const url = bundle(part.map((g) => g.file), kind);
+        if (url) out.push(make(url));
+        else out.push(...part.map((g) => g.tag));
+      });
     };
     emit(css, 'css', (url) => `<link rel="stylesheet" href="${url}" />`);
     emit(blocking, 'js', (url) => `<script src="${url}"></script>`);
