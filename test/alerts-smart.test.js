@@ -10,7 +10,7 @@ const db = require('../src/db');
 const alerts = require('../src/alerts');
 const drama = require('../src/drama');
 
-const sub = (n) => ({ endpoint: `https://push.example.com/${n}`, keys: { p256dh: 'p', auth: 'a' } });
+const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'p', auth: 'a' } });
 
 function setup() {
   const fan = db.createUser({ email: `fan${Math.random()}@example.com` });
@@ -48,7 +48,7 @@ test('a score alert goes out for each new score a followed team makes, once', as
   await alerts.checkGames('cfb', [game('s1', { home: 10 })], followed, { now, send });
   const scores = sent.filter((s) => s.payload.tag.endsWith('-score'));
   assert.deepStrictEqual(scores.map((s) => s.payload.title), ['TOUCHDOWN! Hokies', 'FIELD GOAL! Hokies']);
-  assert.deepStrictEqual(scores[0].to, [`https://push.example.com/fan-${fan.id}`]);
+  assert.deepStrictEqual(scores[0].to, [`https://fcm.googleapis.com/fcm/send/fan-${fan.id}`]);
 });
 
 test('close finishes and upsets alert people who follow the sport, once per game', async () => {
@@ -66,7 +66,7 @@ test('close finishes and upsets alert people who follow the sport, once per game
   await alerts.checkGames('cfb', [game('c1', { period: 4, home: 17, away: 21, homeRank: 4 })], followed, { send });
   assert.deepStrictEqual(sent.map((s) => s.payload.tag), ['cfb-c1-upset', 'cfb-c1-close']);
   assert.match(sent[0].payload.title, /^Upset alert: No\. 4 Hokies is losing$/);
-  assert.ok(sent[1].to.includes(`https://push.example.com/watch-${watcher.id}`));
+  assert.ok(sent[1].to.includes(`https://fcm.googleapis.com/fcm/send/watch-${watcher.id}`));
   assert.ok(!sent[1].to.some((e) => e.includes('hockey')), 'only people who follow this sport');
 });
 

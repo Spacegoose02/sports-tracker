@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage: install production deps (better-sqlite3 is a native addon)
-FROM node:20-alpine AS deps
+FROM node:22-alpine AS deps
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # ---- Runtime stage: no compilers, just Node + the app
-FROM node:20-alpine
+FROM node:22-alpine
 # su-exec drops root to PUID:PGID; tzdata lets TZ work for logs.
 RUN apk add --no-cache su-exec tzdata
 

@@ -425,7 +425,7 @@ test('game alerts go out once on start and once on the final, only to followers'
   db.addFollow(other.id, { sport: 'nfl', id: '99' });
   db.addFollow(quiet.id, { sport: 'nfl', id: '17' });
   db.updateUser(quiet.id, { alertStart: false });
-  const sub = (n) => ({ endpoint: `https://push.example.com/${n}`, keys: { p256dh: 'p', auth: 'a' } });
+  const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: 'p', auth: 'a' } });
   db.savePushSubscription(fan.id, sub('fan'));
   db.savePushSubscription(other.id, sub('other'));
   db.savePushSubscription(quiet.id, sub('quiet'));
@@ -447,14 +447,14 @@ test('game alerts go out once on start and once on the final, only to followers'
   await alerts.checkGames('nfl', [game('in')], followed, { now, send });
   await alerts.checkGames('nfl', [game('in')], followed, { now, send });
   assert.strictEqual(sent.length, 1, 'start alert sent once');
-  assert.deepStrictEqual(sent[0].to, ['https://push.example.com/fan']);
+  assert.deepStrictEqual(sent[0].to, ['https://fcm.googleapis.com/fcm/send/fan']);
   assert.match(sent[0].payload.title, /Dolphins at Patriots has started/);
   assert.match(sent[0].payload.url, /^\/game\.html\?id=9001&source=espn&sport=nfl$/);
 
   await alerts.checkGames('nfl', [game('post')], followed, { now, send });
   await alerts.checkGames('nfl', [game('post')], followed, { now, send });
   assert.strictEqual(sent.length, 2, 'final alert sent once');
-  assert.deepStrictEqual(sent[1].to, ['https://push.example.com/fan', 'https://push.example.com/quiet']);
+  assert.deepStrictEqual(sent[1].to, ['https://fcm.googleapis.com/fcm/send/fan', 'https://fcm.googleapis.com/fcm/send/quiet']);
   assert.match(sent[1].payload.title, /^Final: Dolphins 20, Patriots 24$/);
 
   // A game already long underway when first seen (e.g. after a restart)
@@ -469,7 +469,7 @@ test('game alerts go out once on start and once on the final, only to followers'
 test('dead push subscriptions are removed', async () => {
   const push = require('../src/push');
   const user = db.createUser({ email: 'gone@example.com' });
-  db.savePushSubscription(user.id, { endpoint: 'https://push.example.com/gone', keys: { p256dh: 'p', auth: 'a' } });
+  db.savePushSubscription(user.id, { endpoint: 'https://fcm.googleapis.com/fcm/send/gone', keys: { p256dh: 'p', auth: 'a' } });
   const delivered = await push.sendToSubscriptions(db.pushSubscriptionsForUser(user.id), { title: 't' }, {
     send: async () => { const err = new Error('gone'); err.statusCode = 410; throw err; },
   });

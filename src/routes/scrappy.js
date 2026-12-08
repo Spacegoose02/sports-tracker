@@ -7,6 +7,7 @@
 const express = require('express');
 const { rateLimit } = require('../security');
 const { createScrappy, cleanHistory } = require('../scrappy');
+const { sessionUserId } = require('../auth');
 
 function createScrappyRouter({ env = process.env, client, logger = console, fetch: fetchImpl } = {}) {
   const router = express.Router();
@@ -15,13 +16,18 @@ function createScrappyRouter({ env = process.env, client, logger = console, fetc
   const perDay = Number(env.SCRAPPY_RATE_PER_DAY) || 100;
   const minuteLimit = rateLimit({ windowMs: 60 * 1000, max: perMinute });
   const dayLimit = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: perDay });
+  // SCRAPPY_REQUIRE_ACCOUNT=true keeps the chat (and its API bill) to
+  // signed-in accounts; the bubble stays hidden for everyone else.
+  const requireAccount = String(env.SCRAPPY_REQUIRE_ACCOUNT || '').toLowerCase() === 'true';
+  const allowed = (req) => !requireAccount || !!sessionUserId(req);
 
   router.get('/scrappy', (req, res) => {
-    res.set('Cache-Control', 'no-store').json({ enabled: scrappy.enabled });
+    res.set('Cache-Control', 'no-store').json({ enabled: scrappy.enabled && allowed(req) });
   });
 
   router.post('/scrappy/chat', (req, res, next) => {
     if (!scrappy.enabled) return res.status(503).json({ error: 'Scrappy is off. Set ANTHROPIC_API_KEY or OLLAMA_URL to turn him on.' });
+    if (!allowed(req)) return res.status(401).json({ error: 'Sign in to chat with Scrappy.' });
     return next();
   }, minuteLimit, dayLimit, async (req, res) => {
     const history = cleanHistory(req.body && req.body.messages);

@@ -92,7 +92,7 @@ function withPreviewTags(html, { base, url }) {
     '<meta name="twitter:card" content="summary" />',
     `<link rel="canonical" href="${htmlAttr(url)}" />`,
   ].filter(Boolean).join('\n');
-  return html.replace(/<\/head>/i, `${tags}\n</head>`);
+  return html.replace(/<\/head>/i, () => `${tags}\n</head>`);
 }
 
 // Express middleware: serves public/*.html (and the / and /scores
