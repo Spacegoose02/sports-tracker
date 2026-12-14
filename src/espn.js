@@ -477,15 +477,27 @@ async function getTeamSchedule(teamId, season, sport) {
   return cache.getOrFetch(key, async () => {
     const json = await fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/schedule?${params.toString()}`);
     let events = json.events || [];
-    // Football's team schedule only lists the regular season unless asked,
-    // so bowls and playoff games are fetched separately and added on.
-    if (cfg.schedule === 'week') {
-      const post = new URLSearchParams(params);
-      post.set('seasontype', 3);
-      if (!post.has('season') && json.season && json.season.year) post.set('season', json.season.year);
-      const extra = await fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/schedule?${post.toString()}`).catch(() => null);
+    // With no seasontype, ESPN answers with whichever part of the season is
+    // on now. Once a league reaches its postseason that is the postseason
+    // alone, so a team page in December showed only its bowl or playoff game
+    // and none of its finished regular season. Ask for the regular season
+    // and the postseason by name too, and merge them in.
+    if (cfg.schedule !== 'event') {
+      const year = season || (json.season && json.season.year);
+      const got = Number((json.requestedSeason && json.requestedSeason.type) || (json.season && json.season.type)) || null;
+      const types = [2, 3].filter((t) => t !== got);
+      const extras = await Promise.all(types.map((t) => {
+        const more = new URLSearchParams(params);
+        more.set('seasontype', t);
+        if (year) more.set('season', year);
+        return fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/schedule?${more.toString()}`).catch(() => null);
+      }));
       const seen = new Set(events.map((e) => String(e.id)));
-      ((extra && extra.events) || []).forEach((e) => { if (!seen.has(String(e.id))) events = events.concat(e); });
+      extras.forEach((extra) => ((extra && extra.events) || []).forEach((e) => {
+        if (seen.has(String(e.id))) return;
+        seen.add(String(e.id));
+        events = events.concat(e);
+      }));
       events.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
     }
     return {
@@ -908,8 +920,17 @@ async function getTeamStatistics(teamId, season, sport) {
   if (season) params.set('season', season);
   const key = `espn:${cfg.key}:teamstats:${teamId}:${season || 'current'}`;
   return cache.getOrFetch(key, async () => {
+    const read = (json) => (json && json.results && json.results.stats && json.results.stats.categories) || (json && json.splits && json.splits.categories) || [];
     const json = await fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/statistics?${params.toString()}`);
-    const splits = (json.results && json.results.stats && json.results.stats.categories) || (json.splits && json.splits.categories) || [];
+    let splits = read(json);
+    // Like the team schedule, the default can be the postseason alone once
+    // it starts, which is empty until the team plays in it. Fall back to the
+    // regular season then.
+    if (!splits.length) {
+      const reg = new URLSearchParams(params);
+      reg.set('seasontype', 2);
+      splits = read(await fetchJson(`${baseFor(cfg.key)}/teams/${teamId}/statistics?${reg.toString()}`).catch(() => null));
+    }
     return {
       teamId,
       categories: splits.map((cat) => ({
