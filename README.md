@@ -46,7 +46,7 @@ Docker, including Unraid.
   leagues and a bracket challenge.
 - **For the den**: a TV wall, multiview, countdowns, 11 themes, Spanish,
   and installs on phones as an app.
-- **Plays well with others**: Home Assistant scorecards, Dynacat/Glance
+- **Plays well with others**: Home Assistant scorecards, Dynacat/Glance and Procyon
   widgets, Den Duty and BingeBandit.
 
 <p align="center">
@@ -89,6 +89,22 @@ Optional extras, each off until you set it:
 
 Every setting is in [configuration](docs/configuration.md).
 
+### Procyon dashboard widgets
+
+`/procyon-widget.json` serves live tiles in Procyon's widget format, with
+no login needed:
+
+| URL | Tile |
+|---|---|
+| `/procyon-widget.json?league=cfb` | Scoreboard for one league (`nfl`, `nba`, `mcbb`, `nhl`...) |
+| `/procyon-widget.json?league=all` | Live games across every league |
+| `/procyon-widget.json?teams=cfb:259,nba:2` | Your teams' live, latest or next games |
+| `/procyon-widget.json?view=news&league=cfb` | Top headlines |
+| `/procyon-widget.json?view=rankings` | Top 25 poll |
+
+As a Procyon app widget: `"widget": { "path": "/procyon-widget.json?league=cfb", "port": 0, "refresh": 60 }`.
+All the options are in [dashboards](docs/dashboards.md#procyon).
+
 ## Documentation
 
 | Guide | What's in it |
@@ -99,7 +115,7 @@ Every setting is in [configuration](docs/configuration.md).
 | [Admin](docs/admin.md) | Notable games, radio and TV fixes, sign-in providers, users, system status, backups, security |
 | [Integrations](docs/integrations.md) | Private feed key, Den Duty, Scrappy's recap API, BingeBandit relay and watch links |
 | [Home Assistant](docs/home-assistant.md) | Sensors, scorecards and score automations |
-| [Dashboards](docs/dashboards.md) | Dynacat and Glance widgets |
+| [Dashboards](docs/dashboards.md) | Dynacat, Glance and Procyon widgets |
 | [Development](docs/development.md) | Running locally, tests, how it's built, cutting releases |
 | [Release notes](docs/releases/) | What changed in each version |
 | [Early change notes](docs/history.md) | Notes from before v1.0.0 |
