@@ -19,7 +19,7 @@ const { createAssets } = require('./assets');
 const { createRenderers } = require('./ssr');
 const { savedGameStory } = require('./stories');
 
-function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {}, ssr = {} } = {}) {
+function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {}, ssr = {}, procyon = {} } = {}) {
   const security = resolveSecurityConfig(env);
   security.warnings.forEach((w) => logger.warn(`[security] ${w}`));
 
@@ -127,6 +127,9 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
   app.use('/api', apiRoutes);
   // ESPN's site API, cached, for other apps such as BingeBandit (src/relay.js).
   app.use('/espn', createRelayRouter({ env, logger, ...relay }));
+  // Procyon dashboard tiles (src/procyon.js): public, cached, quick.
+  const procyonWidget = require('./procyon').createHandler({ env, deps: procyon.deps });
+  app.get('/procyon-widget.json', procyonWidget);
 
   const publicDir = path.join(__dirname, '..', 'public');
   // The front page is the all-sports hub; each sport's scoreboard lives

@@ -1,4 +1,4 @@
-# Dashboards: Dynacat, Glance and anything that reads JSON
+# Dashboards: Dynacat, Glance, Procyon and anything that reads JSON
 
 Stat Scraps exposes your account's data as read-only JSON so a dashboard
 can show it. [Glance](https://github.com/glanceapp/glance) and its fork
@@ -160,3 +160,91 @@ minutes. Ready-made widgets are in `dynacat-f1-widgets.yaml`.
 
 `nextRace` is null between seasons. If ESPN fails for one part, the rest
 still comes back and `errors` says which part is missing.
+
+## Procyon
+
+Procyon dashboard tiles come from `/procyon-widget.json`, which
+answers in Procyon's widget JSON (version 1). It needs no key or login
+(Procyon sends none, and it only shows data the site already shows to
+everyone), answers from a 15 second cache, stays well under Procyon's 8
+second and 256 KB limits, and returns a one-row error tile instead of
+hanging if ESPN is slow.
+
+### As an app widget
+
+If Stat Scraps is installed as a Procyon app, add this to its `app.json`
+or store template:
+
+```json
+"widget": { "path": "/procyon-widget.json?league=cfb", "port": 0, "refresh": 60 }
+```
+
+`port: 0` uses the app's Web UI port (3000 unless you changed it). Use any
+of the URLs below as `path`. One app can only have one widget block, so
+add the others as custom widgets.
+
+### As a custom widget
+
+On the Procyon dashboard, click **Add widget**, choose **Widget JSON** and
+enter the full URL, e.g. `http://192.168.1.10:3000/procyon-widget.json?league=nfl`.
+
+### URLs
+
+| URL | Tile |
+| --- | --- |
+| `/procyon-widget.json` | College football scoreboard |
+| `/procyon-widget.json?league=nfl` | One league's scoreboard (`nfl`, `nba`, `mcbb`, `nhl`, `mlb`, `epl`... any key from `/api/sports`) |
+| `/procyon-widget.json?league=all` | Live games across every league, then what starts next |
+| `/procyon-widget.json?teams=cfb:259,nba:2` | Your teams: each one's live game, else its result from the last day, else its next game |
+| `/procyon-widget.json?league=nfl&team=12` | The same for teams in one league (`team=12,8`) |
+| `/procyon-widget.json?view=news&league=cfb` | Top headlines (`league=all` mixes every sport) |
+| `/procyon-widget.json?view=rankings` | College football top 25 (`league=mcbb` or `wcbb` for basketball) |
+
+Options for any of them:
+
+| Option | What it does |
+| --- | --- |
+| `limit` | How many rows (default 8, rankings 10, max 50) |
+| `title` | Tile title instead of the default ("NFL", "My teams") |
+| `poll` | Rankings only: `ap`, `coaches` or `cfp` (default: the first poll ESPN lists, the CFP rankings while they're out) |
+| `tz` | Time zone for start times, e.g. `America/Chicago` (default: the container's `TZ`) |
+| `links=public` | Make links absolute under `PUBLIC_URL`, for when the dashboard is opened from outside your network |
+
+Team ids are ESPN's: they're in the address of a team's page on the site
+(`/team.html?id=259`).
+
+### What a scoreboard tile shows
+
+Live games come first (the closest and highest-ranked at the top), then
+the next games by start time, then the latest finals. Each game has both
+teams' abbreviations (with the poll rank, e.g. `#3 UGA`), scores and ESPN
+logos; `sub` is the clock (`2:13 - 4th`), the start time and TV channel
+(`Sat 7:30 PM · ABC`), or `Final`. The status is `live` (pulsing), `info`
+(upcoming) or `ok` (final). Each game links to its game page on Stat
+Scraps and the tile header to the league's scores page. The tile asks for
+a 30 second refresh while a game is live and 2 minutes otherwise; news
+asks for 10 minutes and rankings an hour.
+
+Links are relative (`/game.html?id=…`), which Procyon points at the host
+name you opened it with and Stat Scraps' port, so they open in your
+browser.
+
+```json
+{
+  "version": 1,
+  "type": "scoreboard",
+  "title": "NFL",
+  "link": "/scores?sport=nfl",
+  "refresh": 30,
+  "updated": "2026-12-07T21:30:00.000Z",
+  "items": [
+    {
+      "away": { "name": "BUF", "score": 21, "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png" },
+      "home": { "name": "KC", "score": 24, "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png" },
+      "sub": "2:13 - 4th",
+      "status": "live",
+      "link": "/game.html?id=401772938&source=espn&sport=nfl"
+    }
+  ]
+}
+```
