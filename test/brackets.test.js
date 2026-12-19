@@ -76,6 +76,30 @@ test('rounds line up so each game sits beside the game it feeds', () => {
   assert.deepStrictEqual(rounds[0].games.map((x) => x.id), ['f2', 'f1']);
 });
 
+test('CFP bracket lines up by playoff ranking when ESPN sends no seeds', () => {
+  // The 2026 field as ESPN listed it: rankings only, quarterfinals waiting
+  // on first-round winners, first-round games listed by date.
+  const t = (id, rank) => (id ? { id, name: id, curatedRank: rank } : { id: '-1', name: 'TBD' });
+  const game = (id, headline, away, home, date) => ({ id, headline, away, home, date, status: { state: 'pre' } });
+  const FR = 'College Football Playoff First Round Game';
+  const games = [
+    game('f89', FR, t('IND', 9), t('BYU', 8), '2026-12-18T20:00:00Z'),
+    game('f611', FR, t('IOWA', 11), t('TENN', 6), '2026-12-19T17:00:00Z'),
+    game('f512', FR, t('BSU', 12), t('TEX', 5), '2026-12-19T20:30:00Z'),
+    game('f710', FR, t('TTU', 10), t('MIA', 7), '2026-12-20T00:30:00Z'),
+    game('qFiesta', 'CFP Quarterfinal at the Vrbo Fiesta Bowl', t(), t('UTAH', 2), '2026-12-31T00:30:00Z'),
+    game('qCotton', 'Goodyear Cotton Bowl Classic - CFP Quarterfinal', t(), t('ND', 3), '2027-01-01T17:00:00Z'),
+    game('qPeach', 'Chick-fil-A Peach Bowl - CFP Quarterfinal', t('BYU', 8), t('UGA', 1), '2027-01-01T21:00:00Z'),
+    game('qRose', 'CFP Quarterfinal at the Rose Bowl', t(), t('WAKE', 4), '2027-01-02T01:00:00Z'),
+  ];
+  const [first, qf] = B.buildBracket(games, 'cfb').cfp.rounds;
+  // Quarterfinals in bracket order: 1, 4, 2, 3.
+  assert.deepStrictEqual(qf.games.map((g) => g.id), ['qPeach', 'qRose', 'qFiesta', 'qCotton']);
+  // Each first-round game beside the quarterfinal its winner plays in:
+  // 8/9 at 1, 5/12 at 4, 7/10 at 2, 6/11 at 3.
+  assert.deepStrictEqual(first.games.map((g) => g.id), ['f89', 'f512', 'f710', 'f611']);
+});
+
 test('projected playoff field seeds the CFP rankings straight down', () => {
   const ranks = Array.from({ length: 14 }, (_, i) => ({ rank: i + 1, team: { id: `t${i + 1}`, name: `Team ${i + 1}` } }));
   const p = B.projectCfp([{ name: 'AP Top 25', ranks: [] }, { name: 'College Football Playoff Rankings', ranks }]);
