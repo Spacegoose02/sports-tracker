@@ -142,6 +142,45 @@
     return games.map((g, n) => ({ g, n, r: rank(g) })).sort((x, y) => x.r - y.r || x.n - y.n).map((x) => x.g);
   }
 
+  // ESPN doesn't always send CFP seeds, only the playoff ranking. The four
+  // quarterfinal hosts are the bye seeds, so ranking each quarterfinal by
+  // its best-ranked team and numbering them 1-4 gives the same order.
+  function qfSeeds(games) {
+    const best = (g) => Math.min(...[g.away, g.home].map((t) => Number(t && (t.seed || t.curatedRank)) || Infinity));
+    const ranked = games.map((g) => ({ g, b: best(g) })).filter((x) => x.b !== Infinity).sort((x, y) => x.b - y.b);
+    const seeds = new Map();
+    ranked.forEach((x, i) => seeds.set(x.g, i + 1));
+    return seeds;
+  }
+
+  // CFP first round: each game sits beside the quarterfinal its winner
+  // plays in, even before ESPN fills that quarterfinal in. A game that
+  // shares a team with a quarterfinal goes there; the rest pair by seed
+  // (the best 5-8 seed plays at the 4 seed, then 6 at 3, 7 at 2, 8 at 1),
+  // ranked by seed or, when ESPN sends none, by playoff ranking.
+  const FIRST_TO_QF = [1, 3, 2, 0];
+  function placeFirstRound(rounds) {
+    const first = rounds.find((r) => r.key === 'first');
+    const qf = rounds.find((r) => r.key === 'qf');
+    if (!first || !qf || !first.games.length) return;
+    const slots = [null, null, null, null];
+    const rest = [];
+    first.games.forEach((g) => {
+      const ids = teamIds(g);
+      const i = qf.games.findIndex((x) => teamIds(x).some((id) => ids.includes(id)));
+      if (i >= 0 && i < 4 && !slots[i]) slots[i] = g;
+      else rest.push(g);
+    });
+    const best = (g) => Math.min(...[g.away, g.home].map((t) => Number(t && (t.seed || t.curatedRank)) || Infinity));
+    const all = first.games.slice().sort((a, b) => best(a) - best(b));
+    rest.sort((a, b) => best(a) - best(b)).forEach((g) => {
+      const want = best(g) === Infinity ? -1 : FIRST_TO_QF[all.indexOf(g)];
+      const i = want >= 0 && !slots[want] ? want : slots.indexOf(null);
+      slots[i] = g;
+    });
+    first.games = slots.map((g) => g || { id: null, placeholder: true, away: null, home: null });
+  }
+
   function byDate(a, b) {
     return new Date(a.date || 0) - new Date(b.date || 0);
   }
@@ -165,10 +204,18 @@
     });
     const anchor = rounds.findIndex((r) => SEED_ORDER[r.key]);
     if (anchor !== -1) {
-      const seedOf = (t) => Number(t.seed) || (isTournament(sportKey) ? Number(t.curatedRank) : 0);
-      rounds[anchor].games = seedSort(rounds[anchor].games, SEED_ORDER[rounds[anchor].key], seedOf);
+      const games = rounds[anchor].games;
+      const allSeeded = games.every((g) => [g.away, g.home].some((t) => t && Number(t.seed) > 0));
+      if (rounds[anchor].key === 'qf' && !allSeeded) {
+        const seeds = qfSeeds(games);
+        rounds[anchor].games = seedSort(games.map((g) => ({ away: null, home: { seed: seeds.get(g) }, g })), SEED_ORDER.qf, (t) => Number(t.seed) || 0).map((x) => x.g);
+      } else {
+        const seedOf = (t) => Number(t.seed) || (isTournament(sportKey) ? Number(t.curatedRank) : 0);
+        rounds[anchor].games = seedSort(games, SEED_ORDER[rounds[anchor].key], seedOf);
+      }
     }
     alignRounds(rounds, anchor === -1 ? undefined : anchor);
+    if (sportKey === 'cfb') placeFirstRound(rounds);
     rounds.forEach((r) => { r.games = withSlots(r.games, r.slots); });
     return rounds;
   }
