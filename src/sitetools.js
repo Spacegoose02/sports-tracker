@@ -18,6 +18,7 @@ const teamstats = require('./teamstats');
 const advanced = require('./advanced');
 const recruiting = require('./recruiting');
 const recruitingTracker = require('./recruiting-tracker');
+const coaching = require('./coaching');
 const { SPORTS } = require('./sports');
 const { isSafeId } = require('./security');
 
@@ -142,6 +143,19 @@ const TOOLS = [
     },
   },
   {
+    name: 'get_coaching_changes',
+    description: "The college football coaching carousel: every FBS head coach firing, resignation, retirement, interim and hire this cycle (the season just played and the winter after it), each with the outgoing and incoming coach, whether the job is still open, and the headlines it came from. Also the latest coaching headlines. Use for \"who did X hire\", \"is X's job open\", \"which jobs are still open\". Check this before searching the web for coaching news.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        team: { type: 'string', description: 'Only schools whose name contains this text.' },
+        status: { type: 'string', enum: ['open', 'filled'], description: 'open: still searching; filled: hired.' },
+        conference: { type: 'string', description: 'Conference abbreviation, e.g. "SEC", "Big Ten".' },
+        cycle: { type: 'integer', description: 'Cycle year (the season the changes follow). Default the current one.' },
+      },
+    },
+  },
+  {
     name: 'get_advanced_stats',
     description: "A college football team's advanced stats: SP+ rating and ranks, and EPA, success rate and explosiveness on offense and defense, ranked among FBS.",
     input_schema: {
@@ -226,6 +240,23 @@ const handlers = {
     let moves = recruitingTracker.listMoves({ kind: recruitingTracker.KINDS.includes(kind) ? kind : undefined, limit: want ? 500 : 30 });
     if (want) moves = moves.filter((m) => contains(m.toTeam, want) || contains(m.fromTeam, want)).slice(0, 30);
     return slim({ cfbd: recruiting.hasCfbd(), moves });
+  },
+
+  async get_coaching_changes({ team, status, conference, cycle }) {
+    const data = await coaching.getCarousel({
+      cycle: optionalYear(cycle), status: coaching.STATUSES.includes(status) ? status : undefined, team: cleanText(team), conference: cleanText(conference, 40),
+    });
+    return slim({
+      cycle: data.cycle,
+      counts: data.counts,
+      note: data.tracking ? undefined : 'The tracker has not finished its first look at FBS coaches yet, so this may be incomplete.',
+      changes: data.entries.map((e) => ({
+        team: e.team, conference: e.conference, status: e.status, outgoing: e.outgoing, departure: e.departure, departedTo: e.departedTo,
+        departedAt: e.departedAt, interim: e.interim, incoming: e.incoming, hiredAt: e.hiredAt, note: e.note,
+        sources: e.links.slice(0, 2).map((l) => `${l.source || 'News'}: ${l.title}`),
+      })),
+      headlines: data.headlines.slice(0, 12).map((h) => ({ title: h.title, source: h.source, date: h.pubDate, kind: h.kind })),
+    }, { maxArray: 60 });
   },
 
   async get_advanced_stats({ team_id, season }) {

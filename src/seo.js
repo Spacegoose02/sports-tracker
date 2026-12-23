@@ -29,7 +29,7 @@ const SPORT_PAGES = [
   { path: '/bowls.html', when: (s) => s.key === 'cfb' },
   { path: '/conference.html', when: (s) => s.group === 'college' && s.standings !== false && s.teams !== false },
 ];
-const SITE_PAGES = ['/', '/brackets.html', '/race.html', '/recruiting.html', '/awards.html', '/player.html'];
+const SITE_PAGES = ['/', '/brackets.html', '/race.html', '/recruiting.html', '/coaching.html', '/awards.html', '/player.html'];
 
 function baseUrl(req, env) {
   const configured = env && env.PUBLIC_URL ? String(env.PUBLIC_URL).replace(/\/+$/, '') : '';
@@ -67,7 +67,7 @@ function llmsTxt(base, { mcp = false } = {}) {
     lines.push(
       '## MCP server',
       '',
-      `- [${base}/mcp](${base}/mcp): Model Context Protocol server (Streamable HTTP, POST only). Read-only tools: find_team, get_scoreboard, get_team, get_game, get_rankings, get_standings, get_stat_leaders, find_player, get_player, get_news, get_ratings, get_postseason, get_bowl_games, get_conference_race, get_award_races, get_recruiting, get_recruiting_moves, get_advanced_stats.`,
+      `- [${base}/mcp](${base}/mcp): Model Context Protocol server (Streamable HTTP, POST only). Read-only tools: find_team, get_scoreboard, get_team, get_game, get_rankings, get_standings, get_stat_leaders, find_player, get_player, get_news, get_ratings, get_postseason, get_bowl_games, get_conference_race, get_award_races, get_recruiting, get_recruiting_moves, get_coaching_changes, get_advanced_stats.`,
       '',
     );
   }
@@ -87,6 +87,7 @@ function llmsTxt(base, { mcp = false } = {}) {
     ['/api/race', 'Conference title races with magic numbers'],
     ['/api/awards?sport=cfb', 'Heisman and award watch lists'],
     ['/api/recruiting/moves', 'Latest commitments, flips and transfer portal moves'],
+    ['/api/coaching', 'College football coaching carousel: openings, interims and hires this cycle'],
     ['/api/news?sport=cfb', 'Headlines; add team={id} for one team'],
     ['/api/search?q=', 'Search teams and players'],
   ];
@@ -94,7 +95,7 @@ function llmsTxt(base, { mcp = false } = {}) {
   api.forEach(([p, what]) => lines.push(`- [${p}](${base}${p}): ${what}`));
   lines.push('', '## Pages', '');
   [['/', 'Home: every sport today'], ['/scores?sport=cfb', 'Scores'], ['/rankings.html?sport=cfb', 'Rankings'], ['/standings.html?sport=cfb', 'Standings'],
-    ['/ratings.html?sport=cfb', 'Ratings and projections'], ['/brackets.html', 'Playoff hub'], ['/recruiting.html', 'Recruiting and the transfer portal'], ['/news.html', 'News']]
+    ['/ratings.html?sport=cfb', 'Ratings and projections'], ['/brackets.html', 'Playoff hub'], ['/recruiting.html', 'Recruiting and the transfer portal'], ['/coaching.html', 'Coaching carousel'], ['/news.html', 'News']]
     .forEach(([p, what]) => lines.push(`- [${what}](${base}${p})`));
   lines.push('');
   return lines.join('\n');
