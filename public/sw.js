@@ -9,12 +9,13 @@
  *     first, never refetched; old ones are trimmed.
  *   - /api (except admin and accounts): network first with a short timeout,
  *     falling back to the last good response so scores still show offline.
+ *   - The live score stream (/api/live/stream) is left to the browser.
  *   - Everything else (admin, /auth sign-in, /calendar feeds, the /espn relay, other origins such as
  *     team logos on ESPN's CDN): left to the browser, never cached here.
  *
  * Bump VERSION to throw away every old cache on the next visit.
  */
-const VERSION = 'v20';
+const VERSION = 'v21';
 const STATIC_CACHE = `cfb-static-${VERSION}`;
 const PAGE_CACHE = `cfb-pages-${VERSION}`;
 const API_CACHE = `cfb-api-${VERSION}`;
@@ -79,6 +80,8 @@ self.addEventListener('fetch', (event) => {
   }
   if (path.startsWith('/api/')) {
     if (API_NO_CACHE.test(path)) return;
+    // The live score stream stays open; the browser handles it directly.
+    if (path.startsWith('/api/live/')) return;
     event.respondWith(apiFetch(event, req));
     return;
   }

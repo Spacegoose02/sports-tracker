@@ -110,6 +110,9 @@ test, and **Send me one now** sends a recap right away.
 | `NCAA_API_BASE` | *(unset: fallback off)* | Your [ncaa-api](https://github.com/henrygd/ncaa-api) instance, used if ESPN is down |
 | `NCAA_API_DIVISION` | `fbs` | Division for ncaa-api fallback scoreboard calls |
 | `CACHE_TTL_SECONDS` | `20` | How long scoreboard answers are cached in memory |
+| `LIVE_PUSH` | *(on)* | Set to `false` to turn off instant live scores (pages go back to refreshing on a timer) |
+| `LIVE_PUSH_SECONDS` | `8` | How often a sport's scoreboard is checked for changes while one of its games is live and a page is watching it (3 or more) |
+| `LIVE_STREAM_MAX` | `500` | Most pages that can hold an instant-scores connection at once; more fall back to timers |
 | `STALE_KEEP_HOURS` | `24` | How long a last good copy is kept to show when a source fails |
 | `UPSTREAM_CACHE_DISK` | *(on)* | Set to `false` to keep last good copies in memory only |
 

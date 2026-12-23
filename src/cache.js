@@ -69,6 +69,20 @@ function clear() {
   store.clear();
 }
 
+// Marks a cached value as due for a refresh when it was fetched more than
+// olderThanMs ago (0: whatever its age). The copy is kept as the
+// stale-on-error fallback, so the next getOrFetch() asks the upstream again
+// but still has it if that fails. The live score stream (src/scorestream.js)
+// uses this to fetch a live board more often than CACHE_TTL_SECONDS, and to
+// drop a game's summary the moment its score changes.
+function expire(key, olderThanMs = 0) {
+  const entry = store.get(key);
+  if (!entry || Date.now() > entry.expires) return false;
+  if (Date.now() - entry.fetchedAt < olderThanMs) return false;
+  entry.expires = 0;
+  return true;
+}
+
 // ---- Persistence (optional) ---------------------------------------------
 // { load(key) -> { value, fetchedAt } | undefined, save(key, value, fetchedAt) }
 let persistence = null;
@@ -235,6 +249,7 @@ module.exports = {
   set,
   has,
   clear,
+  expire,
   sweep,
   getOrFetch,
   setPersistence,

@@ -1175,6 +1175,130 @@ const CFB = (function () {
       </div>`).join('') + '<span class="visually-hidden">Loading&hellip;</span>';
   }
 
+  // ---- Instant live scores -------------------------------------------------
+  // One server-sent event stream per page (/api/live/stream, see
+  // src/scorestream.js) tells the page the moment a game's score or clock
+  // changes, so it can update at once instead of on its next timer. Pages
+  // keep their timers as a fallback, slowed down while the stream is up.
+  //
+  //   const watch = CFB.live.watch({
+  //     sports: () => ['cfb'],            // which sports to hear about
+  //     ids: () => new Set(['401…']),     // optional: only these games
+  //     onChange: (games, sport) => {},   // debounced; games that changed
+  //   });
+  //   watch.update();   // call after the sports or ids may have changed
+  //   CFB.live.connected()
+  const live = (function () {
+    const watchers = new Set();
+    let source = null;
+    let openKey = '';
+    let connected = false;
+    let retryTimer = null;
+    let hideTimer = null;
+    const statusFns = new Set();
+
+    function setConnected(on) {
+      if (connected === on) return;
+      connected = on;
+      statusFns.forEach((fn) => { try { fn(on); } catch (e) { /* ignore */ } });
+    }
+
+    function wanted() {
+      const keys = new Set();
+      watchers.forEach((w) => w.sportList().forEach((k) => k && keys.add(String(k))));
+      return [...keys].sort();
+    }
+
+    function close() {
+      if (source) source.close();
+      source = null;
+      openKey = '';
+      setConnected(false);
+    }
+
+    function deliver(data) {
+      if (!data || !data.sport || !Array.isArray(data.games)) return;
+      watchers.forEach((w) => w.hear(data.sport, data.games));
+    }
+
+    function sync() {
+      if (typeof EventSource === 'undefined' || typeof document === 'undefined') return;
+      const sports = wanted();
+      const key = sports.join(',');
+      if (!key || document.hidden) { close(); return; }
+      if (source && key === openKey) return;
+      close();
+      openKey = key;
+      const es = new EventSource(`/api/live/stream?sports=${encodeURIComponent(key)}`);
+      source = es;
+      es.addEventListener('hello', () => setConnected(true));
+      es.addEventListener('scores', (e) => {
+        try { deliver(JSON.parse(e.data)); } catch (err) { /* ignore a bad event */ }
+      });
+      es.onopen = () => setConnected(true);
+      es.onerror = () => {
+        setConnected(false);
+        // The browser retries a dropped stream by itself; it gives up when
+        // the server refuses one (push off, too many open). Try later.
+        if (es.readyState === 2 && source === es) {
+          source = null;
+          openKey = '';
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(sync, 60000);
+        }
+      };
+    }
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      // A hidden tab lets go of its stream after a bit, and picks it back up
+      // when shown (pages also reload their scores on visibilitychange).
+      document.addEventListener('visibilitychange', () => {
+        clearTimeout(hideTimer);
+        if (document.hidden) hideTimer = setTimeout(close, 30000);
+        else sync();
+      });
+    }
+
+    function watch({ sports, ids, onChange, delay = 400 }) {
+      let pending = new Map();
+      let pendingSport = null;
+      let timer = null;
+      const w = {
+        sportList: () => {
+          const list = typeof sports === 'function' ? sports() : sports;
+          return Array.isArray(list) ? list : [];
+        },
+        hear(sport, games) {
+          if (!w.sportList().includes(sport)) return;
+          const only = typeof ids === 'function' ? ids() : null;
+          const hits = only ? games.filter((g) => only.has(String(g.id))) : games;
+          if (!hits.length) return;
+          hits.forEach((g) => pending.set(`${sport}:${g.id}`, { ...g, sport }));
+          pendingSport = sport;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            const batch = [...pending.values()];
+            const last = pendingSport;
+            pending = new Map();
+            try { onChange(batch, last); } catch (e) { /* page's own problem */ }
+          }, delay);
+        },
+      };
+      watchers.add(w);
+      sync();
+      return {
+        update: sync,
+        stop() { clearTimeout(timer); watchers.delete(w); sync(); },
+      };
+    }
+
+    return {
+      watch,
+      connected: () => connected,
+      onStatus(fn) { statusFns.add(fn); return () => statusFns.delete(fn); },
+    };
+  })();
+
   // ---- Live ticker ---------------------------------------------------------
   // A slim strip along the bottom of every page (except the home page, the
   // Scores page and the TV wall, which show every score already) with the live games of the
@@ -1189,6 +1313,7 @@ const CFB = (function () {
     bar.hidden = true;
     document.body.appendChild(bar);
     let timer = null;
+    let liveIds = new Set();
     const load = async () => {
       clearTimeout(timer);
       if (document.hidden) return;
@@ -1216,14 +1341,26 @@ const CFB = (function () {
             <span class="tk-team">${abbr(g.home)} <b>${esc(g.home && g.home.score)}</b></span>
             <span class="tk-status">${esc(statusLabel(g))}</span></a>`;
         }).join('')}</div>` : '';
-      timer = setTimeout(load, picked.length ? 30000 : 120000);
+      // Pushed score changes reload the strip at once (any game going live
+      // too, so it can join); the timer is the fallback.
+      liveIds = new Set(live.map((g) => String(g.id)));
+      timer = setTimeout(load, picked.length && !liveFeed.connected() ? 30000 : 120000);
     };
+    const liveFeed = live;
+    liveFeed.watch({
+      sports: () => [sportKey],
+      ids: null,
+      onChange: (games) => {
+        if (games.some((g) => liveIds.has(String(g.id)) || (g.status && g.status.state === 'in'))) load();
+      },
+      delay: 800,
+    });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
     load();
   }
 
   return {
-    gameDrama, situationLine, linescoreHtml, skeletonCards, initLiveTicker,
+    gameDrama, situationLine, linescoreHtml, skeletonCards, initLiveTicker, live,
     el, esc, safeUrl, getJson, fmtTime, fmtDay, statusLabel, teamLink, playerLink, gameLink, teamRowHtml, teamRecord, gameCardHtml,
     wireGameCardClicks, gameDetailSectionsHtml, eventCardHtml,
     applyTeamColor, initDivisionToggle, ymd,

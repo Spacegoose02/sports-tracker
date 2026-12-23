@@ -52,6 +52,10 @@ function isCfb(req) {
 // YYYYMMDD or YYYYMMDD-YYYYMMDD, for day-based sports.
 const DATES_RE = /^\d{8}(-\d{8})?$/;
 
+// Instant live scores: a server-sent event stream of score changes for
+// ?sports=cfb,nfl (src/scorestream.js).
+router.get('/live/stream', (req, res) => require('../scorestream').handler(req, res));
+
 router.get('/sports', (req, res) => {
   res.json({ defaultSport: DEFAULT_SPORT, groups: SPORT_GROUPS, sports: publicSportList() });
 });

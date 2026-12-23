@@ -38,8 +38,9 @@ Screenshots were taken with sample data, so the teams and scores are made up.
 score, next game or last result), then a **Live now** row with the closest
 live games across every league, a card per league that's in season with its
 top games and live, upcoming and final counts, and the top headlines.
-Leagues with no games this week are listed as off-season. The page refreshes
-every 30 seconds while anything is live.
+Leagues with no games this week are listed as off-season. Live scores are
+instant: the server sends each score change to open pages as it happens
+(see [Instant live scores](#instant-live-scores)).
 
 The league chips at the top are grouped into College, Pro, Racing, Fighting
 and Golf, with a red count of live games on each.
@@ -109,6 +110,19 @@ channels whose title names both teams. Clips often show up an hour or two
 after the final, so an open page checks again every 10 minutes.
 
 <img src="img/highlights.png" alt="Highlight clips on a finished game's page" width="400" />
+
+### Instant live scores
+
+Scores update the moment they change. While a page shows a live game (the
+home page, a Scores board, a game page, the TV wall, multiview and the live
+ticker), the server checks that sport's scoreboard every 8 seconds and
+sends every open page the games whose score, clock or down changed. One
+check serves every page and every person on your server, so ESPN sees the
+same traffic whether one tab is open or fifty. The Scores page says
+**Live · instant updates** while it's connected. If the connection drops,
+the browser reconnects on its own and pages fall back to refreshing on a
+timer in the meantime. Settings: `LIVE_PUSH`, `LIVE_PUSH_SECONDS` and
+`LIVE_STREAM_MAX` in [configuration](configuration.md).
 
 ## Every sport
 

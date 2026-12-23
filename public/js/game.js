@@ -341,9 +341,28 @@
         ? `Updates on its own every ${delay / 1000}s · last updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`
         : '';
     }
+    // Instant updates: the server pushes this game's score and clock
+    // changes (CFB.live), and the page reloads at once; the timer is the
+    // fallback, slowed while the stream is up.
+    if (!liveWatch) {
+      liveWatch = CFB.live.watch({
+        sports: () => (ui.lastLoaded && refreshDelay(ui.lastLoaded) ? [CFB.sport().key] : []),
+        ids: () => new Set([String(gameId)]),
+        onChange: () => { if (!document.hidden) load(); },
+        delay: 250,
+      });
+      CFB.live.onStatus(() => { if (ui.lastLoaded) scheduleNext(ui.lastLoaded); });
+    } else {
+      liveWatch.update();
+    }
+    const pushed = delay && CFB.live.connected();
+    if (note && pushed) {
+      note.textContent = `Live · instant updates · last updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
+    }
     // Paused while the tab is hidden; picked back up on visibilitychange.
-    if (delay && !document.hidden) pollTimer = setTimeout(load, delay);
+    if (delay && !document.hidden) pollTimer = setTimeout(load, pushed ? Math.max(delay, 60000) : delay);
   }
+  let liveWatch = null;
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && ui.lastLoaded && refreshDelay(ui.lastLoaded)) load();

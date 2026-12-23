@@ -307,7 +307,7 @@ function fillInWinner(game) {
 // seasontype; day-based sports take `dates` (YYYYMMDD, or a
 // YYYYMMDD-YYYYMMDD range). With nothing given, ESPN returns whatever
 // week/day is "current" on their end.
-async function getScoreboard({ sport, year, week, seasontype, groups, dates } = {}) {
+async function getScoreboard({ sport, year, week, seasontype, groups, dates, maxAgeMs } = {}) {
   const cfg = sportConfig(sport);
   const params = new URLSearchParams();
   if (cfg.schedule === 'week') {
@@ -323,9 +323,11 @@ async function getScoreboard({ sport, year, week, seasontype, groups, dates } = 
   if (group) params.set('groups', group);
   params.set('limit', 400);
 
-  if (cfg.format === 'card' || cfg.format === 'race') return getEvents(cfg, params);
+  if (cfg.format === 'card' || cfg.format === 'race') return getEvents(cfg, params, maxAgeMs);
 
   const key = `espn:${cfg.key}:scoreboard:${params.toString()}`;
+  // maxAgeMs: the live score stream wants a copy newer than the cache TTL.
+  if (maxAgeMs !== undefined) cache.expire(key, maxAgeMs);
   return cache.getOrFetch(key, async () => {
     const json = await fetchJson(`${baseFor(cfg.key)}/scoreboard?${params.toString()}`);
     const events = json.events || [];
@@ -347,8 +349,9 @@ async function getScoreboard({ sport, year, week, seasontype, groups, dates } = 
 // race. Both are returned as `events` (with `games: []` so callers that only
 // know team sports still work).
 
-async function getEvents(cfg, params) {
+async function getEvents(cfg, params, maxAgeMs) {
   const key = `espn:${cfg.key}:events:${params.toString()}`;
+  if (maxAgeMs !== undefined) cache.expire(key, maxAgeMs);
   return cache.getOrFetch(key, async () => {
     const json = await fetchJson(`${baseFor(cfg.key)}/scoreboard?${params.toString()}`);
     const events = (json.events || []).map((e) => (cfg.format === 'card' ? normalizeCard(e) : normalizeRace(e, cfg.kind)));
@@ -543,6 +546,12 @@ async function getTeamInfo(teamId, sport) {
 
 // Live/finished game detail: score by quarter, leaders, box score stats.
 // Cached for a very short time (or not at all) so "live" stays live.
+// Drops a game's cached summary so the next request fetches it again (the
+// live score stream calls this when the game's score or clock changes).
+function expireGameSummary(eventId, sport) {
+  return cache.expire(`espn:${sportConfig(sport).key}:summary:${eventId}`);
+}
+
 async function getGameSummary(eventId, sport) {
   const cfg = sportConfig(sport);
   const key = `espn:${cfg.key}:summary:${eventId}`;
@@ -1024,6 +1033,7 @@ module.exports = {
   getTeamSchedule,
   getTeamInfo,
   getGameSummary,
+  expireGameSummary,
   getRankings,
   getStandings,
   cfbSeason,

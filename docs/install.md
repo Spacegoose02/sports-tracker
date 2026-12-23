@@ -74,6 +74,12 @@ can't be marked secure. Without `PUBLIC_URL`, sign-in redirects, invites and
 calendar links are built from the request's Host header. Point uptime
 monitors at `/healthz`.
 
+Instant live scores use one long-lived connection per open page
+(`/api/live/stream`, server-sent events). Most proxies pass it through as
+is. If scores only update every minute behind yours, turn off response
+buffering for that path (Nginx: `proxy_buffering off;`; the app already
+sends `X-Accel-Buffering: no`) and allow a read timeout over 30 seconds.
+
 HTTPS also unlocks game alerts and installing the site on phones, which
 browsers only allow on a secure address.
 
