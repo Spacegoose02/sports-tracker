@@ -83,6 +83,7 @@ Optional extras, each off until you set it:
 | To get | Set |
 |---|---|
 | Ask Scrappy and AI previews and recaps | `ANTHROPIC_API_KEY`, or `OLLAMA_URL` |
+| The morning recap by email | `SMTP_HOST` and friends ([email settings](docs/configuration.md#email)) |
 | Recruiting data and advanced college football stats | `CFBD_API_KEY` (free) |
 | Sign in with Tinyauth, Google or OIDC | **Admin > Sign-in providers** |
 | Game alerts and installing on phones | Serve the site over HTTPS |

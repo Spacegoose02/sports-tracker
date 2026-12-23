@@ -115,7 +115,7 @@
       <h2 class="section-title">Scrappy's morning recap</h2>
       <div class="recap-intro">
         <img src="/img/scrappy-head.png" alt="" class="recap-avatar" />
-        <p class="account-note">Every morning Scrappy sums up your teams: last night's scores, what's on today, and the next game with kickoff time and TV. It comes as a notification on devices with alerts on, and shows up in Home Assistant and Den Duty too. On days with nothing to report, it stays quiet.</p>
+        <p class="account-note">Every morning Scrappy sums up your teams: last night's scores, what's on today, and the next game with kickoff time and TV. It comes as a notification on devices with alerts on, by email if you'd like, and shows up in Home Assistant and Den Duty too. On days with nothing to report, it stays quiet.</p>
       </div>
       <label class="check-row"><input type="checkbox" id="recapEnabled" /> Send me a recap every morning</label>
       <div class="recap-settings">
@@ -123,6 +123,19 @@
         <input type="time" id="recapTime" value="07:30" step="300" />
         <span class="account-note" id="recapZone"></span>
       </div>
+      <div id="recapEmailBlock">
+        <label class="check-row"><input type="checkbox" id="recapEmail" /> Also email it to me</label>
+        <form class="recap-settings recap-email-row" id="recapEmailForm" novalidate>
+          <label for="recapEmailTo">To</label>
+          <input type="email" id="recapEmailTo" autocomplete="email" placeholder="you@example.com" maxlength="254" />
+          <button type="submit" class="secondary-btn" id="recapEmailSave">Save</button>
+        </form>
+        <p class="account-note recap-email-status" id="recapEmailStatus" hidden></p>
+        <div class="link-row recap-email-status" id="recapEmailResendRow" hidden>
+          <button type="button" class="secondary-btn" id="recapEmailResend">Send the confirmation again</button>
+        </div>
+      </div>
+      <p class="account-note recap-email-status" id="recapEmailOff" hidden>Email recaps aren't set up on this site yet. Whoever runs it can turn them on with the SMTP settings.</p>
       <div class="link-row">
         <button type="button" class="secondary-btn" id="recapNowBtn">Send me one now</button>
       </div>

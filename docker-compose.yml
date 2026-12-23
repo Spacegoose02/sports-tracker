@@ -47,6 +47,13 @@ services:
       # BINGEBANDIT_LINK_URL: ""          # address browsers open, if different
       # BINGEBANDIT_API_KEY: ""           # defaults to RELAY_API_KEY
 
+      # --- Email (the morning recap by email; off until SMTP_HOST is set) ---
+      # SMTP_HOST: "smtp.gmail.com"
+      # SMTP_PORT: "587"
+      # SMTP_USER: "you@gmail.com"
+      # SMTP_PASS: ""                     # Gmail: an app password
+      # SMTP_FROM: "Stat Scraps <you@gmail.com>"
+
       # --- Scrappy, the AI chat bubble (off until Claude or Ollama is set) ---
       # ANTHROPIC_API_KEY: ""             # from console.anthropic.com
       # SCRAPPY_MODEL: "claude-opus-5-5"

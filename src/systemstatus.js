@@ -69,6 +69,7 @@ function build({ env = process.env, now = new Date() } = {}) {
     { name: 'ncaa-api fallback for CFB scores', on: !!env.NCAA_API_BASE, how: 'Set NCAA_API_BASE' },
     { name: 'Game alerts', on: env.GAME_ALERTS !== 'false', how: 'GAME_ALERTS is false' },
     { name: 'Morning recaps', on: env.DAILY_RECAP !== 'false', how: 'DAILY_RECAP is false' },
+    { name: 'Morning recaps by email', on: !!(env.SMTP_HOST || env.SMTP_URL), how: 'Set SMTP_HOST (see docs/configuration.md#email)' },
     { name: 'Watch on BingeBandit', on: !!env.BINGEBANDIT_URL, how: 'Set BINGEBANDIT_URL' },
     { name: 'ESPN relay for other apps', on: !!env.RELAY_API_KEY, how: 'Set RELAY_API_KEY' },
     { name: 'Public address (PUBLIC_URL)', on: !!env.PUBLIC_URL, how: 'Set PUBLIC_URL when behind a reverse proxy' },
