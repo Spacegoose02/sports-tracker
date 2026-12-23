@@ -6,9 +6,11 @@
 // or if the API call fails, a plain recap is built from the same facts, so
 // the feature works either way.
 //
-// The recap goes out as a push notification to the user's devices and is
-// saved, so Home Assistant and Den Duty can read it with the account's feed
-// key (GET /api/account/recap, and the `recap` field of /api/account/teams).
+// The recap goes out as a push notification to the user's devices, by
+// email to people who turned that on and confirmed their address (see
+// src/recap-email.js and src/mailer.js), and is saved, so Home Assistant
+// and Den Duty can read it with the account's feed key
+// (GET /api/account/recap, and the `recap` field of /api/account/teams).
 //
 // Opt-in per account (users.recap_enabled), with a local time (recap_time,
 // "HH:MM") and time zone (recap_tz, an IANA name such as America/New_York).
@@ -16,6 +18,8 @@
 const ds = require('./datasource');
 const db = require('./db');
 const push = require('./push');
+const recapEmail = require('./recap-email');
+const { createMailer } = require('./mailer');
 const { myTeamsSummary } = require('./calendar');
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
@@ -290,8 +294,9 @@ function notification(recap) {
   return { title: recap.headline, body, url: '/account.html#recap', tag: 'daily-recap' };
 }
 
-function createRecapper({ env = process.env, client, logger = console, send = push.sendToSubscriptions } = {}) {
+function createRecapper({ env = process.env, client, logger = console, send = push.sendToSubscriptions, mailer = null } = {}) {
   const writer = createRecapWriter({ env, client, logger });
+  const mail = mailer || createMailer({ env, logger });
   const failedAt = new Map();
 
   // Writes and saves a user's recap for today. Returns null when they
@@ -310,15 +315,30 @@ function createRecapper({ env = process.env, client, logger = console, send = pu
     return { recap, newsworthy: hasNews(facts) };
   }
 
-  // Builds the recap and pushes it to the user's devices. `force` sends a
-  // notification even on a quiet day (the "Send me one now" button).
+  // Emails the recap when the user turned that on and confirmed the
+  // address. A failed email is logged, not thrown: the push and the saved
+  // recap still count, and tomorrow's tries again.
+  async function emailRecap(user, recap) {
+    if (!mail.enabled || !recapEmail.shouldEmail(user)) return { emailed: false };
+    try {
+      await mail.send({ to: user.recap_email_to, ...recapEmail.recapMessage(recap, { user, env }) });
+      return { emailed: true };
+    } catch (err) {
+      logger.warn(`[recap] email to user ${user.id} failed: ${err.message}`);
+      return { emailed: false, emailError: err.message };
+    }
+  }
+
+  // Builds the recap, pushes it to the user's devices and emails it. `force`
+  // sends it even on a quiet day (the "Send me one now" button).
   async function deliver(user, { now = Date.now(), force = false } = {}) {
     const built = await build(user, { now });
     if (!built) return null;
     let delivered = 0;
     const subs = db.pushSubscriptionsForUser(user.id);
     if (subs.length && (built.newsworthy || force)) delivered = await send(subs, notification(built.recap));
-    return { recap: built.recap, delivered };
+    const email = built.newsworthy || force ? await emailRecap(user, built.recap) : { emailed: false };
+    return { recap: built.recap, delivered, ...email };
   }
 
   async function runDue({ now = Date.now() } = {}) {
@@ -329,7 +349,7 @@ function createRecapper({ env = process.env, client, logger = console, send = pu
       if (!isDue(user, db.getRecap(user.id), now)) continue;
       try {
         const out = await deliver(user, { now });
-        if (out) results.push({ userId: user.id, delivered: out.delivered });
+        if (out) results.push({ userId: user.id, delivered: out.delivered, emailed: out.emailed });
         failedAt.delete(user.id);
       } catch (err) {
         failedAt.set(user.id, now);
@@ -358,7 +378,7 @@ function createRecapper({ env = process.env, client, logger = console, send = pu
     return () => clearInterval(timer);
   }
 
-  return { scrappy: writer.enabled, build, deliver, runDue, start };
+  return { scrappy: writer.enabled, mailer: mail, build, deliver, runDue, start };
 }
 
 // The settings and latest recap as the API returns them.

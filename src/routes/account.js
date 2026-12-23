@@ -17,6 +17,7 @@ const { buildIcs, loadSchedules, myTeamsSummary } = require('../calendar');
 const { rateLimit, isSafeId, safeHttpUrl } = require('../security');
 const { getSport } = require('../sports');
 const recapLib = require('../recap');
+const recapEmail = require('../recap-email');
 const { buildNotableFeed } = require('../notable');
 const { SESSION_DAYS, sessionUserId } = require('../auth');
 
@@ -50,6 +51,9 @@ function publicUser(user) {
     recapEnabled: !!user.recap_enabled,
     recapTime: recapLib.cleanTime(user.recap_time) || '07:30',
     recapTimeZone: recapLib.isValidTimeZone(user.recap_tz) ? user.recap_tz : 'America/New_York',
+    recapEmail: !!user.recap_email,
+    recapEmailTo: recapEmail.recapAddress(user),
+    recapEmailConfirmed: !!(user.recap_email_confirmed && user.recap_email_to),
   };
 }
 
@@ -139,6 +143,42 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
   const allowSignup = String(env.ALLOW_SIGNUP || 'true').toLowerCase() !== 'false';
   // Each "Send me one now" can cost a Claude call.
   const recapNowLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(env.RECAP_NOW_PER_HOUR) || 6 });
+  const mailer = recapper && recapper.mailer;
+  const mailOn = () => Boolean(mailer && mailer.enabled);
+  // Confirmation emails per account per hour, so the form can't be used to
+  // flood someone's inbox.
+  const confirmSends = new Map();
+  const CONFIRMS_PER_HOUR = 3;
+
+  // Points the recap email at `address` (unconfirmed, with a fresh token)
+  // and sends the confirmation email. Returns the updated user.
+  async function startRecapEmail(req, user, address) {
+    const now = Date.now();
+    const recent = (confirmSends.get(user.id) || []).filter((t) => now - t < 60 * 60 * 1000);
+    if (recent.length >= CONFIRMS_PER_HOUR) {
+      const err = new Error('That\'s a lot of confirmation emails. Check your inbox (and spam folder), or try again in an hour.');
+      err.status = 429;
+      throw err;
+    }
+    const updated = db.updateUser(user.id, {
+      recapEmail: true,
+      recapEmailTo: address,
+      recapEmailConfirmed: false,
+      recapEmailToken: db.newToken(),
+      recapEmailBase: baseUrl(req, env),
+    });
+    try {
+      await mailer.send({ to: address, ...recapEmail.confirmMessage({ user: updated, env }) });
+    } catch (err) {
+      console.warn(`[mail] confirmation email for user ${user.id} failed: ${err.message}`);
+      const e = new Error("Couldn't send the confirmation email. The site's mail settings may be wrong; ask whoever runs it.");
+      e.status = 502;
+      throw e;
+    }
+    recent.push(now);
+    confirmSends.set(user.id, recent);
+    return updated;
+  }
 
   router.get('/me', (req, res) => {
     const user = currentUser(req);
@@ -152,7 +192,7 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
       pushDevices: db.countPushSubscriptions(user.id),
       logins: db.listUserLogins(user.id),
       feed: feedLinks(req, env, user),
-      options,
+      options: { ...options, recapEmail: mailOn() },
     });
   });
 
@@ -311,10 +351,38 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
   });
 
 
-  router.patch('/me', (req, res) => {
-    const { displayName, alertStart, alertEnd, alertScore, alertClose, alertUpset, alertRankings, alertLine, alertRecruiting, alertUpset10, recapEnabled, recapTime, recapTimeZone } = req.body || {};
+  router.patch('/me', async (req, res) => {
+    const { displayName, alertStart, alertEnd, alertScore, alertClose, alertUpset, alertRankings, alertLine, alertRecruiting, alertUpset10, recapEnabled, recapTime, recapTimeZone, recapEmail: wantEmail, recapEmailTo } = req.body || {};
     if (recapTime !== undefined && !recapLib.cleanTime(recapTime)) return res.status(400).json({ error: 'Pick a recap time like 07:30.' });
     if (recapTimeZone !== undefined && !recapLib.isValidTimeZone(recapTimeZone)) return res.status(400).json({ error: 'Unknown time zone.' });
+    if (recapEmailTo !== undefined && !recapEmail.cleanEmail(recapEmailTo)) return res.status(400).json({ error: 'Enter a valid email address.' });
+    if (wantEmail !== undefined && typeof wantEmail !== 'boolean') return res.status(400).json({ error: 'recapEmail is true or false.' });
+
+    // The recap by email: a new address, or turning it on for one that isn't
+    // confirmed yet, sends a confirmation email first.
+    let confirmSent = false;
+    const current = req.user;
+    const emailOn = wantEmail !== undefined ? wantEmail : !!current.recap_email;
+    if (emailOn && (wantEmail === true || recapEmailTo !== undefined)) {
+      if (!mailOn()) return res.status(400).json({ error: "Email isn't set up on this site yet. Whoever runs it needs to add the SMTP settings." });
+      const address = recapEmailTo !== undefined ? recapEmail.cleanEmail(recapEmailTo) : recapEmail.recapAddress(current);
+      if (!address) return res.status(400).json({ error: 'Enter the email address to send it to.' });
+      const sameConfirmed = current.recap_email_confirmed && current.recap_email_to
+        && current.recap_email_to.toLowerCase() === address.toLowerCase();
+      if (sameConfirmed) {
+        db.updateUser(current.id, { recapEmail: true });
+      } else {
+        try {
+          await startRecapEmail(req, current, address);
+          confirmSent = true;
+        } catch (err) {
+          return res.status(err.status || 500).json({ error: err.message });
+        }
+      }
+    } else if (wantEmail === false) {
+      db.updateUser(current.id, { recapEmail: false });
+    }
+
     const user = db.updateUser(req.user.id, {
       displayName: displayName !== undefined ? cleanText(displayName, 60) : undefined,
       alertStart: typeof alertStart === 'boolean' ? alertStart : undefined,
@@ -330,7 +398,21 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
       recapTime: recapTime !== undefined ? recapLib.cleanTime(recapTime) : undefined,
       recapTz: recapTimeZone !== undefined ? recapTimeZone : undefined,
     });
-    res.json({ user: publicUser(user) });
+    res.json({ user: publicUser(user), confirmSent });
+  });
+
+  // Sends the confirmation email again for the recap's email address.
+  router.post('/recap/email/resend', async (req, res) => {
+    const user = req.user;
+    if (!mailOn()) return res.status(400).json({ error: "Email isn't set up on this site." });
+    if (!user.recap_email || !user.recap_email_to) return res.status(400).json({ error: 'Turn on the recap by email first.' });
+    if (user.recap_email_confirmed) return res.json({ user: publicUser(user), confirmSent: false });
+    try {
+      const updated = await startRecapEmail(req, user, user.recap_email_to);
+      return res.json({ user: publicUser(updated), confirmSent: true });
+    } catch (err) {
+      return res.status(err.status || 500).json({ error: err.message });
+    }
   });
 
   router.get('/follows', (req, res) => {
@@ -397,7 +479,7 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
     if (!db.listFollows(req.user.id).length) return res.status(400).json({ error: 'Follow a team first.' });
     try {
       const out = await recapper.deliver(req.user, { force: true });
-      return res.set('Cache-Control', 'no-store').json({ recap: out.recap, delivered: out.delivered });
+      return res.set('Cache-Control', 'no-store').json({ recap: out.recap, delivered: out.delivered, emailed: !!out.emailed, emailError: out.emailError ? "The email didn't go out. The site's mail settings may be wrong." : undefined });
     } catch (err) {
       return res.status(502).json({ error: "Scrappy couldn't put the recap together. Try again in a minute.", detail: err.message });
     }
@@ -430,6 +512,63 @@ function createAccountRouter({ env = process.env, recapper = null } = {}) {
 function createAccountPublicRouter({ env = process.env, fetchImpl } = {}) {
   const router = express.Router();
   const ssoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30 });
+  const recapEmailLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30 });
+  const formBody = express.urlencoded({ extended: false, limit: '2kb' });
+
+  // Confirm and unsubscribe links from the recap emails. Opening a link
+  // shows a page with a button; only the button (a POST) changes anything,
+  // so mail scanners that open every link don't. Mail apps' own
+  // "Unsubscribe" button posts straight to the stop link (RFC 8058).
+  function sendPage(res, status, opts) {
+    res.status(status).set('Cache-Control', 'no-store').type('html').send(recapEmail.page(opts));
+  }
+  const tokenOf = (req) => String((req.body && req.body.t) || req.query.t || '');
+  const badLink = (res) => sendPage(res, 404, {
+    title: 'That link has expired',
+    message: 'This link is from an older email, or the address was changed since. Your recap settings are on your account page.',
+  });
+
+  router.get('/recap-email/confirm', recapEmailLimiter, (req, res) => {
+    const user = db.getUserByRecapEmailToken(tokenOf(req));
+    if (!user) return badLink(res);
+    if (user.recap_email_confirmed) {
+      return sendPage(res, 200, { title: "You're all set", message: `Scrappy's morning recap goes to ${user.recap_email_to}.` });
+    }
+    return sendPage(res, 200, {
+      title: 'Confirm your email',
+      message: `Send Scrappy's morning recap to ${user.recap_email_to}?`,
+      form: { action: '/recap-email/confirm', token: user.recap_email_token, label: 'Yes, email me the recap' },
+    });
+  });
+
+  router.post('/recap-email/confirm', recapEmailLimiter, formBody, (req, res) => {
+    const user = db.getUserByRecapEmailToken(tokenOf(req));
+    if (!user) return badLink(res);
+    db.updateUser(user.id, { recapEmail: true, recapEmailConfirmed: true, recapEnabled: true });
+    const time = recapLib.cleanTime(user.recap_time) || '07:30';
+    return sendPage(res, 200, {
+      title: "You're all set",
+      message: `Scrappy's morning recap will show up at ${user.recap_email_to} around ${time} on days your teams have news.`,
+    });
+  });
+
+  router.get('/recap-email/stop', recapEmailLimiter, (req, res) => {
+    const user = db.getUserByRecapEmailToken(tokenOf(req));
+    if (!user) return badLink(res);
+    if (!user.recap_email) return sendPage(res, 200, { title: 'Unsubscribed', message: `No more recap emails to ${user.recap_email_to}.` });
+    return sendPage(res, 200, {
+      title: 'Stop the recap emails?',
+      message: `Scrappy's morning recap won't be emailed to ${user.recap_email_to} anymore. Alerts on your devices stay as they are.`,
+      form: { action: '/recap-email/stop', token: user.recap_email_token, label: 'Unsubscribe' },
+    });
+  });
+
+  router.post('/recap-email/stop', recapEmailLimiter, formBody, (req, res) => {
+    const user = db.getUserByRecapEmailToken(tokenOf(req));
+    if (!user) return badLink(res);
+    db.updateUser(user.id, { recapEmail: false });
+    return sendPage(res, 200, { title: 'Unsubscribed', message: `No more recap emails to ${user.recap_email_to}. You can turn them back on from your account page.` });
+  });
 
   async function redirectToProvider(req, res, cfg, extra = {}) {
     try {

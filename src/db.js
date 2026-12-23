@@ -164,6 +164,16 @@ function addColumn(table, column, definition) {
 addColumn('users', 'recap_enabled', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('users', 'recap_time', "TEXT NOT NULL DEFAULT '07:30'");
 addColumn('users', 'recap_tz', "TEXT NOT NULL DEFAULT 'America/New_York'");
+// The recap by email, for people who don't use push alerts. Opt-in, and only
+// sent once the address is confirmed from a link in a confirmation email.
+// recap_email_token is in the confirm and unsubscribe links; it changes with
+// the address. recap_email_base is the site address the person turned it on
+// from, for links in scheduled emails when PUBLIC_URL isn't set.
+addColumn('users', 'recap_email', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'recap_email_to', 'TEXT');
+addColumn('users', 'recap_email_confirmed', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('users', 'recap_email_token', 'TEXT');
+addColumn('users', 'recap_email_base', 'TEXT');
 // Smarter alerts, all opt-in: every score by a followed team, close finishes
 // and upsets brewing in any game of a sport the person follows.
 addColumn('users', 'alert_score', 'INTEGER NOT NULL DEFAULT 0');
@@ -460,6 +470,11 @@ function updateUser(userId, fields) {
     recapEnabled: 'recap_enabled',
     recapTime: 'recap_time',
     recapTz: 'recap_tz',
+    recapEmail: 'recap_email',
+    recapEmailTo: 'recap_email_to',
+    recapEmailConfirmed: 'recap_email_confirmed',
+    recapEmailToken: 'recap_email_token',
+    recapEmailBase: 'recap_email_base',
   };
   const sets = [];
   const values = [];
@@ -626,6 +641,11 @@ function getRecap(userId) {
   };
 }
 
+function getUserByRecapEmailToken(token) {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 100) return null;
+  return db.prepare('SELECT * FROM users WHERE recap_email_token = ?').get(token) || null;
+}
+
 function saveRecap(userId, { date, headline, text, teams, source }) {
   db.prepare(`
     INSERT INTO recaps (user_id, local_date, headline, body, teams, source, created_at)
@@ -783,6 +803,8 @@ module.exports = {
   recapUsers,
   getRecap,
   saveRecap,
+  getUserByRecapEmailToken,
+  newToken,
   listBroadcastOverrides,
   getBroadcastOverride,
   saveBroadcastOverride,

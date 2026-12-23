@@ -44,6 +44,30 @@ team page link (`/team.html?id=<ID>`).
 | `DAILY_RECAP` | *(on)* | Set to `false` to stop sending Scrappy's morning recaps |
 | `RECAP_NOW_PER_HOUR` | `6` | "Send me one now" recaps allowed per IP per hour |
 
+## Email
+
+Off until `SMTP_HOST` (or `SMTP_URL`) is set. Used for the morning recap by
+email: people turn it on under **Account > Scrappy's morning recap > Also
+email it to me**, confirm their address from a link, and get the recap each
+morning their teams have news. Any provider that speaks SMTP works: Gmail or
+Fastmail with an app password, Brevo, Mailgun, Amazon SES, Resend, or a relay
+on your network. Set `PUBLIC_URL` too, so links in the emails point at the
+address people use from outside your network.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SMTP_HOST` | *(unset: email off)* | Mail server, e.g. `smtp.gmail.com` |
+| `SMTP_PORT` | `587` | `587` (STARTTLS) or `465` (TLS) |
+| `SMTP_SECURE` | `true` on port 465 | `true` for TLS from the start, `false` for STARTTLS |
+| `SMTP_USER` / `SMTP_PASS` | *(unset)* | Login for the mail server. For Gmail, use an [app password](https://myaccount.google.com/apppasswords) |
+| `SMTP_FROM` | `SMTP_USER` | Sender, e.g. `Stat Scraps <scrappy@example.com>`. Needed when `SMTP_USER` isn't an email address |
+| `SMTP_URL` | *(unset)* | All of the above in one, e.g. `smtps://user:pass@smtp.example.com:465` |
+
+Gmail example: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
+`SMTP_USER=you@gmail.com`, `SMTP_PASS=<16-letter app password>`. Test it by
+turning the email on for your own account: the confirmation email is the
+test, and **Send me one now** sends a recap right away.
+
 ## Scrappy (AI)
 
 | Variable | Default | Purpose |
