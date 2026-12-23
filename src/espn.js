@@ -791,13 +791,20 @@ async function getRankings({ sport, year, week, seasontype = 2 } = {}) {
   }, 60 * 1000); // rankings update ~weekly, but cache short so a same-day fix shows up fast
 }
 
+// The college football season a date belongs to: the fall it started.
+// Bowls and the CFP title game run into January, so January and February
+// still count as last year's season.
+function cfbSeason(now = new Date()) {
+  return now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear();
+}
+
 // Standings, grouped by conference (college) or conference/league (pros:
 // AFC/NFC, East/West, AL/NL). For college football group=80 is FBS.
 async function getStandings({ sport, year, group } = {}) {
   const cfg = sportConfig(sport);
   const params = new URLSearchParams();
   if (cfg.key === 'cfb') {
-    params.set('season', year || new Date().getFullYear());
+    params.set('season', year || cfbSeason());
     params.set('group', group || 80);
   } else {
     // Pro and basketball seasons span two calendar years (ESPN labels the
@@ -1019,6 +1026,7 @@ module.exports = {
   getGameSummary,
   getRankings,
   getStandings,
+  cfbSeason,
   getTeamStatistics,
   // Exported for tests.
   parseOdds,

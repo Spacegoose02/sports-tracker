@@ -114,9 +114,9 @@ test('every page loads the language and accessibility files in order', () => {
   }
 });
 
-test('the service worker precaches the new files', () => {
+test('the service worker precaches the files its offline pages load', () => {
   const sw = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-  for (const f of ['/js/i18n.js', '/js/i18n-es.js', '/js/a11y.js', '/css/a11y.css']) {
-    assert.ok(sw.includes(`'${f}'`), `${f} not precached`);
-  }
+  assert.match(sw, /const PRECACHE_PAGES = \['\/', '\/offline\.html'\]/);
+  // Files are read from the pages, so none are listed by hand.
+  assert.ok(!sw.includes("'/js/i18n.js'"), 'plain scripts should not be listed by hand');
 });

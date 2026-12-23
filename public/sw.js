@@ -14,7 +14,7 @@
  *
  * Bump VERSION to throw away every old cache on the next visit.
  */
-const VERSION = 'v19';
+const VERSION = 'v20';
 const STATIC_CACHE = `cfb-static-${VERSION}`;
 const PAGE_CACHE = `cfb-pages-${VERSION}`;
 const API_CACHE = `cfb-api-${VERSION}`;
@@ -22,35 +22,20 @@ const ASSET_CACHE = `cfb-assets-${VERSION}`;
 const ASSET_MAX_ENTRIES = 80;
 const KEEP = [STATIC_CACHE, PAGE_CACHE, API_CACHE, ASSET_CACHE];
 
+// Pages whose scripts and styles are saved at install, so they work
+// offline from the first visit. Their files are read from the pages
+// themselves: in production those are the /assets bundles (src/assets.js),
+// in development the plain /js and /css files.
+const PRECACHE_PAGES = ['/', '/offline.html'];
 const PRECACHE = [
-  '/',
-  '/offline.html',
-  '/js/offline.js',
-  '/css/styles.css',
-  '/js/shared.js',
-  '/js/app.js',
-  '/js/home.js',
-  '/css/home.css',
-  '/js/kids-core.js',
-  '/js/gameday-core.js',
-  '/js/kids.js',
-  '/js/gameday.js',
-  '/js/advanced.js',
-  '/css/kids.css',
-  '/js/pwa.js',
-  '/js/theme-boot.js',
-  '/css/themes.css',
-  '/js/theme-picker.js',
-  '/js/i18n.js',
+  // Loaded by i18n.js only for Spanish readers, so no page lists it.
   '/js/i18n-es.js',
-  '/js/a11y.js',
-  '/css/a11y.css',
-  '/css/brand.css',
   '/img/scrappy-head.png',
   '/img/statscraps-icon-512.png',
   '/img/statscraps-icon-192.png',
   '/manifest.webmanifest',
 ];
+const PAGE_FILE_RE = /(?:src|href)="(\/(?:assets|js|css)\/[A-Za-z0-9._-]+\.(?:js|css))"/g;
 
 const API_TIMEOUT_MS = 4000;
 const API_MAX_ENTRIES = 80;
@@ -61,7 +46,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE)
       // Fetch each one on its own so a single missing file cannot block install.
-      .then((cache) => Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => {}))))
+      .then((cache) => Promise.all([
+        ...PRECACHE.map((url) => cache.add(url).catch(() => {})),
+        ...PRECACHE_PAGES.map((url) => precachePage(cache, url).catch(() => {})),
+      ]))
       .then(() => self.skipWaiting())
   );
 });
@@ -102,6 +90,18 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(staleWhileRevalidate(event, req));
   }
 });
+
+// Saves a page and every script and stylesheet it loads. Bundles go in
+// the asset cache, which serves them cache-first.
+async function precachePage(staticCache, url) {
+  const res = await fetch(url);
+  if (!res.ok) return;
+  const html = await res.clone().text();
+  await staticCache.put(url, res);
+  const files = [...new Set([...html.matchAll(PAGE_FILE_RE)].map((m) => m[1]))];
+  const assetCache = await caches.open(ASSET_CACHE);
+  await Promise.all(files.map((file) => (file.startsWith('/assets/') ? assetCache : staticCache).add(file).catch(() => {})));
+}
 
 async function pageFetch(req) {
   const cache = await caches.open(PAGE_CACHE);

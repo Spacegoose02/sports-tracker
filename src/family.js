@@ -599,6 +599,13 @@ function leaguePlayers(leagueId) {
 // Finished-game lookup for one league week: the scoreboards that week
 // covers, then the game summary for anything missing (an FCS game picked
 // from the FCS view, say). Map gameId -> game.
+// Tomorrow as a YYYYMMDD number. Adding 1 to today's number breaks at the
+// end of a month (20261130 + 1 is not December 1st).
+function throughTomorrow(now = new Date()) {
+  const d = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  return Number(d.toISOString().slice(0, 10).replace(/-/g, ''));
+}
+
 async function weekGames(group, gameIds, deps) {
   const { getScoreboard, getGameSummary } = deps;
   const games = new Map();
@@ -607,8 +614,7 @@ async function weekGames(group, gameIds, deps) {
     if (group.kind === 'week') {
       add(await getScoreboard({ sport: group.sport, year: group.year, week: group.week, seasontype: group.seasontype }));
     } else {
-      const today = Number(new Date().toISOString().slice(0, 10).replace(/-/g, ''));
-      const days = group.days.filter((d) => Number(d) <= today + 1);
+      const days = group.days.filter((d) => Number(d) <= throughTomorrow());
       (await Promise.all(days.map((d) => getScoreboard({ sport: group.sport, dates: d }).catch(() => null)))).forEach(add);
     }
   } catch (err) { /* fall through to summaries */ }
@@ -804,4 +810,5 @@ module.exports = {
   cleanXpMap,
   mergeXpMaps,
   publicLeague,
+  throughTomorrow,
 };
