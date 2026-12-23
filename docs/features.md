@@ -337,6 +337,12 @@ answers from the same live data the site shows, for every sport.
 
 - Turn him on with `ANTHROPIC_API_KEY`, or run him on an Ollama server with
   `OLLAMA_URL`. With neither set, the bubble doesn't appear.
+- He knows the site's own numbers too: the ratings model and its playoff
+  and title odds, the CFP bracket and bowls, conference title races, the
+  Heisman watch, recruiting and the transfer portal, and SP+ and EPA.
+- He knows which page you're on, so on a game page "who wins this one?"
+  just works. Signed in, he knows the teams you follow, so "how did my
+  teams do?" works too.
 - Optional web search (an Ollama key or your own SearXNG) covers questions
   the site's data doesn't, like coaching news or history.
 - Each visitor gets 8 messages a minute and 100 a day by default, and
@@ -347,6 +353,9 @@ answers from the same live data the site shows, for every sport.
   server.
 
 All the Scrappy settings are in [configuration](configuration.md#scrappy-ai).
+
+Other AI assistants can use the same tools through the site's
+[MCP server](integrations.md#ai-assistants-mcp-server).
 
 ## Following teams
 

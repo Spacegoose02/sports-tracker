@@ -60,6 +60,15 @@ team page link (`/team.html?id=<ID>`).
 | `SCRAPPY_REQUIRE_ACCOUNT` | `false` | `true` limits chat to signed-in accounts, which keeps strangers off your AI bill |
 | `STORIES_PER_HOUR` | `60` | Game previews, recaps and power rankings Scrappy may write per hour (the rest get the plain version) |
 
+## AI assistants (MCP)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MCP_ENABLED` | `false` | `true` turns on the MCP server at `/mcp`, so AI assistants can read the site's data. See [integrations](integrations.md#ai-assistants-mcp-server) |
+| `MCP_API_KEY` | *(unset)* | Turns the MCP server on and requires this key, as `Authorization: Bearer <key>` or `/mcp?key=<key>` |
+| `MCP_RATE_PER_MINUTE` | `60` | MCP requests allowed per IP per minute |
+| `MCP_ALLOWED_ORIGINS` | *(unset)* | Comma-separated web origins allowed to call `/mcp` from a browser. Apps that aren't browsers need nothing here |
+
 ## Data sources
 
 | Variable | Default | Purpose |

@@ -50,6 +50,56 @@ function robotsTxt(base) {
   ].join('\n');
 }
 
+// /llms.txt: what the site is and how an AI assistant or agent can read
+// it, in Markdown (https://llmstxt.org). Lists the MCP server when it is on
+// and the public JSON API, which needs no key.
+function llmsTxt(base, { mcp = false } = {}) {
+  const sports = Object.values(SPORTS).map((s) => `${s.key} (${s.label})`).join(', ');
+  const lines = [
+    '# Stat Scraps',
+    '',
+    '> Live scores, schedules, rankings, standings, stats, news and recruiting for college football and every major sport, plus Stat Scraps\' own power ratings and season simulations. Data comes live from ESPN and CollegeFootballData.com.',
+    '',
+    `Sports, by the key every API call takes as \`?sport=\`: ${sports}. The default is cfb.`,
+    '',
+  ];
+  if (mcp) {
+    lines.push(
+      '## MCP server',
+      '',
+      `- [${base}/mcp](${base}/mcp): Model Context Protocol server (Streamable HTTP, POST only). Read-only tools: find_team, get_scoreboard, get_team, get_game, get_rankings, get_standings, get_stat_leaders, find_player, get_player, get_news, get_ratings, get_postseason, get_bowl_games, get_conference_race, get_award_races, get_recruiting, get_recruiting_moves, get_advanced_stats.`,
+      '',
+    );
+  }
+  const api = [
+    ['/api/sports', 'Every sport the site covers, with its key and features'],
+    ['/api/scoreboard?sport=cfb', 'Scores and schedule. Football takes week and seasontype (2 regular, 3 postseason); other sports take dates=YYYYMMDD'],
+    ['/api/teams?sport=cfb', 'Every team with its id'],
+    ['/api/team/{id}?sport=cfb', "A team's record and full schedule with results"],
+    ['/api/game/{id}?sport=cfb', 'One game: box score, leaders, plays, odds, TV, venue'],
+    ['/api/rankings?sport=cfb', 'AP, Coaches and CFP polls'],
+    ['/api/standings?sport=cfb', 'Conference standings'],
+    ['/api/leaders?sport=cfb', 'Season stat leaders'],
+    ['/api/player/{id}?sport=cfb', "A player's bio, career stats and game log"],
+    ['/api/ratings?sport=cfb', "Stat Scraps' power ratings, simulated season odds and predicted scores"],
+    ['/api/brackets?sport=cfb', 'College Football Playoff bracket (or the NCAA tournament for mcbb and wcbb)'],
+    ['/api/cfb/bowls', 'Bowl games'],
+    ['/api/race', 'Conference title races with magic numbers'],
+    ['/api/awards?sport=cfb', 'Heisman and award watch lists'],
+    ['/api/recruiting/moves', 'Latest commitments, flips and transfer portal moves'],
+    ['/api/news?sport=cfb', 'Headlines; add team={id} for one team'],
+    ['/api/search?q=', 'Search teams and players'],
+  ];
+  lines.push('## JSON API', '', 'Public, read-only, no key. Responses are JSON; ids are ESPN ids.', '');
+  api.forEach(([p, what]) => lines.push(`- [${p}](${base}${p}): ${what}`));
+  lines.push('', '## Pages', '');
+  [['/', 'Home: every sport today'], ['/scores?sport=cfb', 'Scores'], ['/rankings.html?sport=cfb', 'Rankings'], ['/standings.html?sport=cfb', 'Standings'],
+    ['/ratings.html?sport=cfb', 'Ratings and projections'], ['/brackets.html', 'Playoff hub'], ['/recruiting.html', 'Recruiting and the transfer portal'], ['/news.html', 'News']]
+    .forEach(([p, what]) => lines.push(`- [${what}](${base}${p})`));
+  lines.push('');
+  return lines.join('\n');
+}
+
 function xmlEsc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -131,4 +181,4 @@ function createPageServer({ publicDir, env, aliases, transform = (html) => html,
   };
 }
 
-module.exports = { robotsTxt, sitemapXml, sitemapUrls, withPreviewTags, createPageServer, baseUrl, DEFAULT_DESCRIPTION };
+module.exports = { robotsTxt, llmsTxt, sitemapXml, sitemapUrls, withPreviewTags, createPageServer, baseUrl, DEFAULT_DESCRIPTION };

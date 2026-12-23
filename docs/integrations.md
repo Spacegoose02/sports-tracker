@@ -1,12 +1,14 @@
 # Integrations
 
-Stat Scraps works with Home Assistant, dashboards, Den Duty and BingeBandit.
+Stat Scraps works with Home Assistant, dashboards, Den Duty, BingeBandit and AI assistants.
 
 - [Home Assistant](home-assistant.md): sensors for your teams, a live
   scorecard and score events for automations.
 - [Dashboards (Dynacat / Glance)](dashboards.md): ready-to-paste widgets.
 - [Your teams in other apps (Den Duty)](#your-teams-in-other-apps-den-duty)
 - [BingeBandit](#bingebandit)
+- [AI assistants (MCP server)](#ai-assistants-mcp-server): Claude, ChatGPT and
+  Home Assistant's voice assistant can read your scores and stats.
 
 ## Private feed key
 
@@ -144,3 +146,48 @@ If browsers should open BingeBandit at a different address than this server
 uses to reach it, set `BINGEBANDIT_LINK_URL`. To use a different key than the
 relay's, set `BINGEBANDIT_API_KEY` and put that key in BingeBandit's Sports
 data settings instead.
+
+## AI assistants (MCP server)
+
+Stat Scraps can serve its data to AI assistants over the
+[Model Context Protocol](https://modelcontextprotocol.io). Hook it up to
+Claude, ChatGPT, Claude Code or Home Assistant's voice assistant and ask
+"When do the Hokies play next?" or "What are Virginia Tech's bowl odds?"
+from anywhere, answered from your own server's live data.
+
+Turn it on with `MCP_ENABLED=true` (open to anyone who can reach the
+site, like the rest of it) or `MCP_API_KEY=<a long random string>` (only
+apps with the key). The address is `https://<your site>/mcp`.
+
+It offers Scrappy's tools, all read-only: `find_team`, `get_scoreboard`,
+`get_team`, `get_game`, `get_rankings`, `get_standings`,
+`get_stat_leaders`, `find_player`, `get_player`, `get_news`,
+`get_ratings`, `get_postseason`, `get_bowl_games`, `get_conference_race`,
+`get_award_races`, `get_recruiting`, `get_recruiting_moves` and
+`get_advanced_stats`. Recruiting and advanced stats need `CFBD_API_KEY`.
+
+**Claude (claude.ai or the apps):** Settings → Connectors → Add custom
+connector, and enter `https://<your site>/mcp`. With an API key, use
+`https://<your site>/mcp?key=<key>`. The site must be reachable from the
+internet over HTTPS (a Cloudflare tunnel or reverse proxy works).
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http stat-scraps https://<your site>/mcp \
+  --header "Authorization: Bearer <key>"
+```
+
+**Home Assistant:** add the *Model Context Protocol* integration with the
+same address, then give its tools to your voice assistant's conversation
+agent.
+
+Each IP gets 60 requests a minute (`MCP_RATE_PER_MINUTE`). The tools call
+ESPN through the same cache as the site, so assistants don't add much load.
+
+### llms.txt
+
+`/llms.txt` is a short Markdown guide to the site for AI assistants and
+agents: what it covers, the public JSON API and, when it's on, the MCP
+server. It's always on.
+

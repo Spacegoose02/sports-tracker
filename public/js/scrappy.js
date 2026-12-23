@@ -31,6 +31,22 @@
     try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
   }
 
+  // What the visitor is looking at, so "who wins this one?" works on a
+  // game page. Only the page, its sport and id, and its title are sent.
+  function pageContext() {
+    try {
+      var q = new URLSearchParams(location.search);
+      return {
+        path: location.pathname,
+        sport: q.get('sport') || undefined,
+        id: q.get('id') || undefined,
+        title: document.title || undefined,
+      };
+    } catch (e) {
+      return undefined;
+    }
+  }
+
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -189,7 +205,7 @@
       fetch('/api/scrappy/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history.slice(-MAX_SEND), lang: document.documentElement.lang || 'en' }),
+        body: JSON.stringify({ messages: history.slice(-MAX_SEND), lang: document.documentElement.lang || 'en', page: pageContext() }),
       })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (body) {

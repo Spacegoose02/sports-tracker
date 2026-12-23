@@ -2,12 +2,16 @@
 // rate limited per IP since every message costs an API call.
 //
 //   GET  /api/scrappy        -> { enabled }   (the bubble hides when false)
-//   POST /api/scrappy/chat   { messages: [{ role, content }], lang?: 'en' | 'es' } -> { reply }
+//   POST /api/scrappy/chat   { messages: [{ role, content }], lang?: 'en' | 'es', page?: { path, sport, id, title } } -> { reply }
+//
+// Scrappy is told which page the visitor is on and, when they're signed
+// in, the teams they follow.
 
 const express = require('express');
 const { rateLimit } = require('../security');
 const { createScrappy, cleanHistory } = require('../scrappy');
 const { sessionUserId } = require('../auth');
+const db = require('../db');
 
 function createScrappyRouter({ env = process.env, client, logger = console, fetch: fetchImpl } = {}) {
   const router = express.Router();
@@ -34,7 +38,9 @@ function createScrappyRouter({ env = process.env, client, logger = console, fetc
     if (!history) return res.status(400).json({ error: 'Send messages ending with a question.' });
     try {
       const lang = req.body && req.body.lang === 'es' ? 'es' : 'en';
-      const reply = await scrappy.chat(history, { lang });
+      const userId = sessionUserId(req);
+      const follows = userId ? db.listFollows(userId) : [];
+      const reply = await scrappy.chat(history, { lang, context: { page: req.body.page, follows } });
       res.set('Cache-Control', 'no-store').json({ reply });
     } catch (err) {
       logger.warn(`[scrappy] ${err.status || ''} ${err.message}`);
