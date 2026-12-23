@@ -19,7 +19,7 @@ const { createAssets } = require('./assets');
 const { createRenderers } = require('./ssr');
 const { savedGameStory } = require('./stories');
 
-function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {}, ssr = {}, procyon = {} } = {}) {
+function createApp({ env = process.env, logger = console, relay = {}, sso = {}, scrappy = {}, bingebandit = {}, recap = {}, family = {}, stories = {}, ssr = {}, procyon = {}, mcp = {} } = {}) {
   const security = resolveSecurityConfig(env);
   security.warnings.forEach((w) => logger.warn(`[security] ${w}`));
 
@@ -127,6 +127,9 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
   app.use('/api', apiRoutes);
   // ESPN's site API, cached, for other apps such as BingeBandit (src/relay.js).
   app.use('/espn', createRelayRouter({ env, logger, ...relay }));
+  // MCP server for AI assistants (src/mcp.js). Off unless MCP_ENABLED or
+  // MCP_API_KEY is set.
+  app.use('/mcp', require('./mcp').createMcpRouter({ env, logger, runTool: mcp.runTool }));
   // Procyon dashboard tiles (src/procyon.js): public, cached, quick.
   const procyonWidget = require('./procyon').createHandler({ env, deps: procyon.deps });
   app.get('/procyon-widget.json', procyonWidget);
@@ -136,6 +139,10 @@ function createApp({ env = process.env, logger = console, relay = {}, sso = {}, 
   // at /scores (index.html, which still answers at /index.html too).
   app.get('/robots.txt', (req, res) => {
     res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.robotsTxt(seo.baseUrl(req, env)));
+  });
+  // A plain-text guide for AI assistants and agents (llmstxt.org).
+  app.get('/llms.txt', (req, res) => {
+    res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.llmsTxt(seo.baseUrl(req, env), { mcp: require('./mcp').mcpEnabled(env) }));
   });
   app.get('/sitemap.xml', (req, res) => {
     res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemapXml(seo.baseUrl(req, env)));

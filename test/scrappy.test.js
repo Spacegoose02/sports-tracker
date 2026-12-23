@@ -265,3 +265,23 @@ test('SCRAPPY_REQUIRE_ACCOUNT keeps Scrappy to signed-in accounts', async () => 
     await app.close();
   }
 });
+
+test('Scrappy is told the page the visitor is on, cleaned of markup', async () => {
+  const client = fakeClient([{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hokies by 7.' }] }]);
+  const app = await start({ ...BASE, ANTHROPIC_API_KEY: 'k' }, { client });
+  try {
+    const res = await post(app.url, {
+      messages: [{ role: 'user', content: 'who wins this one?' }],
+      page: { path: '/game.html', sport: 'cfb', id: '401752', title: 'VT @ UVA <script>' },
+    });
+    assert.strictEqual(res.status, 200);
+    const system = client.calls[0].system.map((b) => b.text).join('\n');
+    assert.match(system, /on a game page \(sport cfb, id 401752\), titled "VT @ UVA script"/);
+    // An unknown page or a bad id adds nothing.
+    const { contextLine } = require('../src/scrappy');
+    assert.strictEqual(contextLine({ page: { path: '/evil', id: '1' } }), '');
+    assert.strictEqual(contextLine({ page: { path: '/team.html', id: '../x' } }), 'The visitor is on a team page.');
+  } finally {
+    await app.close();
+  }
+});

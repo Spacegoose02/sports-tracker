@@ -22,6 +22,7 @@ const players = require('./players');
 const leaders = require('./leaders');
 const { SPORTS, getSport, DEFAULT_SPORT } = require('./sports');
 const { isSafeId } = require('./security');
+const siteTools = require('./sitetools');
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
 const DEFAULT_OLLAMA_MODEL = 'qwen3';
@@ -144,6 +145,8 @@ const TOOLS = [
       properties: { sport: sportProp, team_id: { type: 'string' } },
     },
   },
+  // The site's own models, playoff hub, recruiting and advanced stats.
+  ...siteTools.TOOLS,
 ];
 
 const WEB_SEARCH_TOOL = {
@@ -162,7 +165,7 @@ const WEB_SEARCH_PROMPT = `
 const SYSTEM_PROMPT = `You are Scrappy, the raccoon mascot and sports guru of Stat Scraps, a free sports site. You wear a backwards maroon-and-orange cap and you love college football most of all, but you know every sport on the site: ${Object.values(SPORTS).map((s) => s.label).join(', ')}.
 
 How you answer:
-- Use your tools for anything about scores, schedules, kickoff times, TV channels, radio, rankings, standings, records, stats, players or news. Never guess or answer those from memory; the season is in progress and old facts go stale fast. Use find_team first when someone names a team.
+- Use your tools for anything about scores, schedules, kickoff times, TV channels, radio, rankings, standings, records, stats, players or news. The site also has its own power ratings and season simulations (get_ratings), the playoff bracket and bowls, conference title races, award races like the Heisman, recruiting and the transfer portal, and SP+/EPA: use those tools for predictions, playoff odds and "who's better" questions, and say the numbers are Stat Scraps' model. Never guess or answer those from memory; the season is in progress and old facts go stale fast. Use find_team first when someone names a team.
 - If a tool comes back empty or with an error, say you couldn't find it right now instead of making something up.
 - Keep replies short and easy to skim: a few sentences, or a short list. Plain text with simple **bold** and "- " bullets only; no tables, headings or links.
 - Give times in US Eastern unless asked otherwise, and say the day.
@@ -381,6 +384,8 @@ const handlers = {
     };
   },
 
+  ...siteTools.handlers,
+
   async get_news({ sport, team_id }) {
     const key = sportKey(sport);
     const team = team_id ? safeId(team_id, 'team_id') : undefined;
@@ -481,6 +486,45 @@ function todayLine(now = new Date()) {
   return `Right now it is ${fmt.format(now)} US Eastern.`;
 }
 
+// What the visitor is looking at and the teams they follow, as one line of
+// context for the model. Everything here came from the browser or the
+// account, so it is cleaned, capped and described as context, never as
+// instructions.
+const PAGE_KINDS = {
+  '/game.html': 'a game page', '/team.html': 'a team page', '/player.html': 'a player page',
+  '/conference.html': 'a conference hub', '/rankings.html': 'the rankings page', '/standings.html': 'the standings page',
+  '/ratings.html': 'the ratings and projections page', '/brackets.html': 'the playoff hub', '/bowls.html': 'the bowl games page',
+  '/race.html': 'the conference race page', '/recruiting.html': 'the recruiting page', '/recruit.html': 'a recruit profile',
+  '/awards.html': 'the award races page', '/news.html': 'the news page', '/lines.html': 'the betting lines page',
+  '/': 'the home page', '/scores': 'the scores page', '/index.html': 'the scores page',
+};
+
+function plain(value, max) {
+  return String(value || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function contextLine({ page, follows } = {}) {
+  const parts = [];
+  if (page && typeof page === 'object') {
+    const kind = PAGE_KINDS[String(page.path || '')];
+    if (kind) {
+      const sport = page.sport && getSport(String(page.sport)) ? String(page.sport) : DEFAULT_SPORT;
+      const id = page.id && isSafeId(String(page.id)) ? String(page.id) : null;
+      const title = plain(page.title, 120);
+      let line = `The visitor is on ${kind}`;
+      if (id) line += ` (sport ${sport}, id ${id})`;
+      else if (page.sport && getSport(String(page.sport))) line += ` (sport ${sport})`;
+      if (title) line += `, titled "${title}"`;
+      parts.push(id ? `${line}. When they say "this game", "this team" or "this player", they mean that one; look it up with that id.` : `${line}.`);
+    }
+  }
+  if (Array.isArray(follows) && follows.length) {
+    const list = follows.slice(0, 20).map((f) => `${plain(f.name, 60)} (${plain(f.sport, 10)}, id ${plain(f.id, 40)})`).join('; ');
+    parts.push(`The visitor follows these teams: ${list}. "My teams" means these.`);
+  }
+  return parts.join('\n');
+}
+
 function pickProvider(env) {
   const wanted = String(env.SCRAPPY_PROVIDER || '').trim().toLowerCase();
   if (wanted === 'ollama' || wanted === 'anthropic') return wanted;
@@ -511,12 +555,14 @@ function createScrappy({ env = process.env, client = null, logger = console, fet
     return anthropic;
   }
 
-  async function chatAnthropic(history, { lang = 'en' } = {}) {
+  async function chatAnthropic(history, { lang = 'en', context } = {}) {
     const messages = history.map((m) => ({ role: m.role, content: m.content }));
     const system = [
       { type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } },
       { type: 'text', text: todayLine() },
     ];
+    const about = contextLine(context);
+    if (about) system.push({ type: 'text', text: about });
     // The site's language switch is set to Spanish: answer in Spanish
     // (team and player names stay as they are).
     if (lang === 'es') system.push({ type: 'text', text: 'The visitor is using the Spanish version of the site. Reply in Spanish.' });
@@ -583,10 +629,11 @@ function createScrappy({ env = process.env, client = null, logger = console, fet
     return res.json();
   }
 
-  async function chatOllama(history, { lang = 'en' } = {}) {
+  async function chatOllama(history, { lang = 'en', context } = {}) {
     const spanish = lang === 'es' ? '\n\nThe visitor is using the Spanish version of the site. Reply in Spanish.' : '';
+    const about = contextLine(context);
     const messages = [
-      { role: 'system', content: `${systemPrompt}\n\n${todayLine()}${spanish}` },
+      { role: 'system', content: `${systemPrompt}\n\n${todayLine()}${about ? `\n${about}` : ''}${spanish}` },
       ...history.map((m) => ({ role: m.role, content: m.content })),
     ];
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
@@ -616,4 +663,4 @@ function createScrappy({ env = process.env, client = null, logger = console, fet
   return { enabled, provider, model, webSearch: webSearch ? webSearch.backend : null, chat };
 }
 
-module.exports = { createScrappy, createWebSearch, cleanHistory, runTool, TOOLS, WEB_SEARCH_TOOL, SYSTEM_PROMPT, gameLine };
+module.exports = { createScrappy, createWebSearch, cleanHistory, contextLine, runTool, TOOLS, WEB_SEARCH_TOOL, SYSTEM_PROMPT, gameLine };
