@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Coaching Carousel &middot; Stat Scraps</title>
+<meta name="description" content="Every college football head coaching change this cycle: firings, open jobs, interim coaches and hires, with the headlines behind them." />
+<link rel="icon" type="image/png" sizes="32x32" href="/img/statscraps-icon-32.png" />
+<link rel="apple-touch-icon" href="/img/statscraps-icon-180.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#0b0d12" />
+<script src="/js/pwa.js" defer></script>
+<link rel="stylesheet" href="/css/scrappy.css" />
+<script src="/js/scrappy.js" defer></script>
+<link rel="stylesheet" href="/css/styles.css" />
+<link rel="stylesheet" href="/css/brand.css" />
+<link rel="stylesheet" href="/css/kids.css" />
+<link rel="stylesheet" href="/css/themes.css" />
+<link rel="stylesheet" href="/css/a11y.css" />
+<link rel="stylesheet" href="/css/coaching.css" />
+<script src="/js/theme-boot.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/a11y.js" defer></script>
+<script src="/js/theme-picker.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="brand-icon">
+      <img src="/img/scrappy-head.png" alt="Stat Scraps" />
+    </div>
+    <div>
+      <h1>Coaching Carousel</h1>
+      <div class="subtitle" id="sourceNote">College football head coaching changes</div>
+    </div>
+  </div>
+  <nav class="top-nav">
+    <a href="/">&larr; Schedule &amp; Scores</a>
+    <a href="/rankings.html">Rankings</a>
+    <a href="/standings.html">Standings</a>
+    <a href="/recruiting.html">Recruiting</a>
+  </nav>
+</header>
+
+<main>
+  <div class="carousel-summary" id="carouselSummary" aria-live="polite"></div>
+  <div class="week-bar recruit-filters carousel-filters">
+    <div class="carousel-status" id="carouselStatus" role="group" aria-label="Show">
+      <button type="button" data-status="" class="active">All</button>
+      <button type="button" data-status="open">Open jobs</button>
+      <button type="button" data-status="filled">Hired</button>
+    </div>
+    <select id="carouselConf" aria-label="Conference"><option value="">All conferences</option></select>
+    <input type="search" id="carouselSearch" placeholder="School or coach" aria-label="Search schools and coaches" />
+    <label class="check"><input type="checkbox" id="carouselMine" /> My teams</label>
+    <select id="carouselCycle" aria-label="Cycle"></select>
+    <button type="button" class="primary-btn" id="carouselAdd" hidden>Add a change</button>
+  </div>
+
+  <form id="carouselForm" class="carousel-form" hidden autocomplete="off">
+    <h2 class="section-title" id="carouselFormTitle">Add a change</h2>
+    <p class="admin-note">Saved changes are yours: the automatic sources keep adding headlines to them but stop changing the names, dates and status.</p>
+    <label>School <select id="cfTeam" required><option value="">Loading teams&hellip;</option></select></label>
+    <label>Status
+      <select id="cfStatus">
+        <option value="open">Open (searching)</option>
+        <option value="filled">Filled (hired)</option>
+      </select>
+    </label>
+    <label>Outgoing coach <input id="cfOutgoing" maxlength="80" /></label>
+    <label>How they left
+      <select id="cfDeparture">
+        <option value="">Not known yet</option>
+        <option value="fired">Fired</option>
+        <option value="resigned">Resigned</option>
+        <option value="retired">Retired</option>
+        <option value="left">Left for another job</option>
+        <option value="other">Other</option>
+      </select>
+    </label>
+    <label>Left for <input id="cfDepartedTo" maxlength="80" placeholder="e.g. Florida" /></label>
+    <label>Left on <input id="cfDepartedAt" type="date" /></label>
+    <label>Interim coach <input id="cfInterim" maxlength="80" /></label>
+    <label>New coach <input id="cfIncoming" maxlength="80" /></label>
+    <label>Hired on <input id="cfHiredAt" type="date" /></label>
+    <label class="cf-wide">Note <input id="cfNote" maxlength="300" placeholder="e.g. Six years, $48 million" /></label>
+    <div class="cf-actions">
+      <button type="submit" class="primary-btn">Save</button>
+      <button type="button" id="cfCancel">Cancel</button>
+      <button type="button" id="cfDelete" class="danger-btn" hidden>Remove</button>
+      <span class="error-text" id="cfError" role="status"></span>
+    </div>
+  </form>
+
+  <div class="carousel-layout">
+    <section aria-labelledby="changesTitle">
+      <h2 class="section-title" id="changesTitle">Changes</h2>
+      <div id="carouselBody" class="carousel-grid"><div class="empty-note">Loading&hellip;</div></div>
+    </section>
+    <aside aria-labelledby="headlinesTitle">
+      <h2 class="section-title" id="headlinesTitle">Carousel headlines</h2>
+      <div id="carouselNews" class="carousel-news"><div class="empty-note">Loading&hellip;</div></div>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">Stat Scraps &middot; Head coaches from ESPN, changes from the news. Spot a mistake? An admin can fix any entry.</footer>
+
+<script src="/js/shared.js"></script>
+<script src="/js/kids-core.js"></script>
+<script src="/js/gameday-core.js"></script>
+<script src="/js/kids.js"></script>
+<script src="/js/coaching.js"></script>
+</body>
+</html>
