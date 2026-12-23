@@ -75,6 +75,8 @@ team page link (`/team.html?id=<ID>`).
 |---|---|---|
 | `CFBD_API_KEY` | *(unset)* | Free [CollegeFootballData.com](https://collegefootballdata.com/key) key. Turns on the recruiting data tabs, the commitments tracker, recruiting alerts, team recruiting tabs, advanced stats and past-season lines |
 | `RECRUITING_TRACKER` | *(on with `CFBD_API_KEY`)* | Set to `false` to stop checking for commitments and portal moves |
+| `COACHING_TRACKER` | *(on)* | Set to `false` to stop checking FBS head coaches and coaching headlines for the coaching carousel |
+| `COACHING_POLL_MINUTES` / `COACHING_BUSY_POLL_MINUTES` | `360` / `60` | How often the coaching carousel checks ESPN rosters and headlines, normally and from November through January |
 | `RECRUITING_POLL_MINUTES` / `RECRUITING_LIVE_POLL_MINUTES` | `240` / `30` | How often the commitments tracker checks CFBD, normally and during signing periods and the portal window |
 | `RECRUITING_WINDOWS_JSON` | *(built in)* | Replaces the signing and portal windows: a JSON array of `{"kind":"signing"\|"portal","label","start","end"}` with ISO dates |
 | `RECRUITING_FEEDS_JSON` | *(Google News searches)* | JSON array of `{"name","url"}` to replace the Recruiting page's news feeds |

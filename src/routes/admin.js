@@ -6,6 +6,7 @@ const { getSport } = require('../sports');
 const sso = require('../sso');
 const seo = require('../seo');
 const backup = require('../backup');
+const coaching = require('../coaching');
 
 // "ESPN, ESPN2" or ['ESPN', 'ESPN2'] -> ['ESPN', 'ESPN2'], trimmed and capped.
 function nameList(value) {
@@ -318,6 +319,31 @@ function createAdminRouter({ env = process.env, fetchImpl } = {}) {
 
   // System status: upstream health, features set up, database size
   // (src/systemstatus.js).
+  // Coaching carousel corrections (src/coaching.js). Saving locks the
+  // entry so the automatic sources stop changing it.
+  router.post('/coaching', (req, res) => {
+    const b = req.body || {};
+    const teamId = String(b.teamId || '').trim();
+    if (!isSafeId(teamId)) return res.status(400).json({ error: 'Pick a team' });
+    const { error, fields } = coaching.readAdminForm(b);
+    if (error) return res.status(400).json({ error });
+    const cycle = Number.isInteger(Number(b.cycle)) && Number(b.cycle) >= 2000 ? Number(b.cycle) : coaching.cycleFor();
+    const existing = coaching.getEntry(cycle, teamId);
+    // The school's name comes from the tracker when it knows the team.
+    const team = coaching.snapshotTeam(teamId) || (existing && existing.team) || (typeof b.team === 'string' ? b.team.trim().slice(0, 80) : '');
+    if (!team) return res.status(400).json({ error: 'Unknown team' });
+    const conference = (typeof b.conference === 'string' && b.conference.trim().slice(0, 40)) || (existing && existing.conference) || null;
+    const entry = coaching.upsertEntry(cycle, teamId, {
+      ...fields, team, conference, locked: true, ...(existing ? {} : { source: 'admin' }),
+    }, { force: true });
+    return res.json(entry);
+  });
+
+  router.delete('/coaching/:id', (req, res) => {
+    if (!coaching.deleteEntry(req.params.id)) return res.status(404).json({ error: 'Not found' });
+    return res.json({ ok: true });
+  });
+
   router.get('/system', (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json(require('../systemstatus').build({ env }));

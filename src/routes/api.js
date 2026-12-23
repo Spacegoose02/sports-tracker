@@ -10,6 +10,7 @@ const matchup = require('../matchup');
 const lines = require('../lines');
 const recruiting = require('../recruiting');
 const recruitingTracker = require('../recruiting-tracker');
+const coaching = require('../coaching');
 const race = require('../race');
 const f1 = require('../f1');
 const awards = require('../awards');
@@ -615,6 +616,34 @@ router.get('/recruiting/moves', (req, res) => {
     next,
     moves: recruitingTracker.listMoves({ kind, limit: req.query.limit }),
   });
+});
+
+// The coaching carousel (src/coaching.js): every college football head
+// coaching change this cycle (openings, interims, hires) and the latest
+// coaching headlines. ?status=open|filled, ?team=, ?conference=, ?cycle=.
+router.get('/coaching', async (req, res) => {
+  const text = (v) => (typeof v === 'string' ? v.trim().slice(0, 80) : '');
+  const cycle = req.query.cycle === undefined ? undefined : Number(req.query.cycle);
+  if (cycle !== undefined && !(Number.isInteger(cycle) && cycle >= 2000 && cycle <= coaching.cycleFor() + 1)) {
+    return res.status(400).json({ error: 'Invalid cycle' });
+  }
+  try {
+    const data = await coaching.getCarousel({ cycle, status: text(req.query.status), team: text(req.query.team), conference: text(req.query.conference) });
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(data);
+  } catch (err) {
+    return res.status(502).json({ error: 'Could not load the coaching carousel', detail: err.message });
+  }
+});
+
+// FBS teams and the head coach ESPN lists for each (the carousel's
+// admin form).
+router.get('/coaching/teams', async (req, res) => {
+  try {
+    return res.json({ teams: await coaching.teamsWithCoaches() });
+  } catch (err) {
+    return res.status(502).json({ error: 'Could not load FBS teams', detail: err.message });
+  }
 });
 
 // One team's recruiting: its class (with class rank), portal arrivals and
