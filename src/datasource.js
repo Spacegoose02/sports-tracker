@@ -11,10 +11,14 @@ function isCfb(sport) {
   return !sport || sport === DEFAULT_SPORT;
 }
 
+// Every scoreboard read goes through the live score stream's overlay
+// (src/scorestream.js): a game it fetched more recently than this board
+// (because a page is watching that sport) gets its newer score and clock,
+// so a page reloading after a pushed update never sees an older copy.
 async function getScoreboard(opts = {}) {
   try {
     const result = await espn.getScoreboard(opts);
-    return { ...result, source: 'espn' };
+    return require('./scorestream').overlayBoard({ ...result, source: 'espn' }, opts.sport || DEFAULT_SPORT);
   } catch (err) {
     if (!isCfb(opts.sport) || !ncaa.isConfigured()) throw err;
     console.error('[datasource] ESPN scoreboard failed, falling back to ncaa-api:', err.message);

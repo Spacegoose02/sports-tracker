@@ -108,7 +108,9 @@
     renderGrid();
     if (!el('mvPicker').hidden) renderChoices();
     const anyLive = state.games.some((g) => g.status && g.status.state === 'in');
-    state.timer = setTimeout(refresh, document.hidden ? 60000 : anyLive ? 15000 : 60000);
+    // Score changes are pushed (CFB.live) and refresh the grid at once; the
+    // timer is the fallback.
+    state.timer = setTimeout(refresh, document.hidden || CFB.live.connected() ? 60000 : anyLive ? 15000 : 60000);
   }
 
   el('mvPickBtn').addEventListener('click', () => {
@@ -151,6 +153,7 @@
     // you follow or picked, plus the big leagues.
     ['cfb', 'nfl', 'nba', 'nhl', 'mlb', 'epl'].forEach((k) => wanted.add(k));
     state.sports = all.filter((s) => wanted.has(s.key));
+    CFB.live.watch({ sports: () => state.sports.map((s) => s.key), onChange: () => { if (!document.hidden) refresh(); }, delay: 300 });
     refresh();
   });
 })();

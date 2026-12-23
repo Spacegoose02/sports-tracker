@@ -380,7 +380,9 @@ const Wall = (function () {
 
     clearTimeout(state.refreshTimer);
     const anyLive = all.some((g) => g.status && g.status.state === 'in');
-    state.refreshTimer = setTimeout(refresh, anyLive ? 20000 : 60000);
+    // Score changes are pushed (CFB.live) and refresh the wall at once, so
+    // a score alert shows the moment it happens; the timer is the fallback.
+    state.refreshTimer = setTimeout(refresh, anyLive && !CFB.live.connected() ? 20000 : 60000);
   }
 
   function showAlert(game) {
@@ -506,6 +508,7 @@ const Wall = (function () {
     let list = [];
     try { list = (await CFB.getJson('/api/sports')).sports || []; } catch (err) { list = [CFB.sport()]; }
     state.sports = chooseSports(list);
+    CFB.live.watch({ sports: () => state.sports.map((s) => s.key), onChange: () => refresh(), delay: 300 });
     wake();
     holdScreen();
     setInterval(tick, 250);

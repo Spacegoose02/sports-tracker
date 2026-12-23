@@ -513,13 +513,34 @@
     return null;
   }
 
+  // Instant updates: while games are live or about to start, the server
+  // pushes each score change (CFB.live) and the board reloads at once. The
+  // timer above stays as a slower fallback while the stream is connected.
+  let liveWatch = null;
+  function watchLive() {
+    if (!liveWatch) {
+      liveWatch = CFB.live.watch({
+        sports: () => (refreshDelay() ? [CFB.sport().key] : []),
+        ids: () => new Set([...state.games, ...(state.events || [])].map((g) => String(g.id))),
+        onChange: () => { if (!document.hidden) loadWeek({ silent: true }); },
+      });
+      CFB.live.onStatus(() => scheduleAutoRefresh());
+    } else {
+      liveWatch.update();
+    }
+  }
+
   function scheduleAutoRefresh() {
     if (state.pollTimer) clearTimeout(state.pollTimer);
     state.pollTimer = null;
+    watchLive();
     const delay = refreshDelay();
+    const pushed = delay && CFB.live.connected();
     const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    el('refreshNote').textContent = delay ? `Live · updates every ${delay / 1000}s · ${time}` : '';
-    if (delay && !document.hidden) state.pollTimer = setTimeout(() => loadWeek({ silent: true }), delay);
+    el('refreshNote').textContent = !delay ? ''
+      : pushed ? `Live · instant updates · ${time}`
+        : `Live · updates every ${delay / 1000}s · ${time}`;
+    if (delay && !document.hidden) state.pollTimer = setTimeout(() => loadWeek({ silent: true }), pushed ? Math.max(delay, 60000) : delay);
   }
 
   document.addEventListener('visibilitychange', () => {

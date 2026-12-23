@@ -321,8 +321,28 @@
     renderLeagues(data.leagues || []);
     renderHeadlines(data.headlines);
     const anyLive = (data.live || []).length || (data.myTeams || []).some((t) => t.liveGame);
-    timer = setTimeout(load, anyLive ? REFRESH_LIVE_MS : REFRESH_IDLE_MS);
+    // Instant updates: hear about score changes in every league with a game
+    // on now or starting soon, and in your teams' sports (CFB.live). The
+    // timer is the fallback, slowed while the stream is up.
+    liveSports = [...new Set([
+      ...(data.leagues || []).filter((l) => l.counts && (l.counts.live || l.counts.upcoming)).map((l) => l.key),
+      ...(data.live || []).map((g) => g.sport),
+      ...followed.map((t) => t.sport),
+    ].filter(Boolean))];
+    if (!liveWatch) {
+      liveWatch = CFB.live.watch({
+        sports: () => liveSports,
+        onChange: () => { if (!document.hidden) load(); },
+        delay: 1000,
+      });
+    } else {
+      liveWatch.update();
+    }
+    const pushed = anyLive && CFB.live.connected();
+    timer = setTimeout(load, pushed ? REFRESH_IDLE_MS : anyLive ? REFRESH_LIVE_MS : REFRESH_IDLE_MS);
   }
+  let liveSports = [];
+  let liveWatch = null;
 
   async function init() {
     await CFB.loadSports();
