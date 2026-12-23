@@ -90,6 +90,7 @@ Each of these is off until you set it:
 | To get | Set |
 |---|---|
 | Ask Scrappy chat, AI previews, recaps and power rankings | `ANTHROPIC_API_KEY`, or `OLLAMA_URL` |
+| The morning recap by email | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` ([email settings](configuration.md#email)) |
 | Recruiting tabs, commitments tracker, advanced CFB stats | `CFBD_API_KEY` (free at https://collegefootballdata.com/key) |
 | Single sign-on (Tinyauth, Google, OIDC) | **Admin > Sign-in providers** ([admin guide](admin.md#sign-in-providers)) |
 | ESPN relay and Watch on BingeBandit links | `RELAY_API_KEY`, `BINGEBANDIT_URL` ([integrations](integrations.md#bingebandit)) |

@@ -423,7 +423,13 @@ Signing in (top right, or `/account.html`) adds:
 - **Scrappy's morning recap.** A short summary of your teams every morning at
   a time you pick: last night's results, anything live, the next game with
   kickoff time and TV, and a headline when it matters. **Send me one now**
-  writes one on the spot.
+  writes one on the spot. It arrives as a notification on devices with
+  alerts on, and, with **Also email it to me**, as an email for anyone who
+  doesn't use push alerts: Scrappy's write-up plus a small scoreboard of
+  each team's result and next game. The address is confirmed from a link
+  before anything is sent, and every email has an unsubscribe link (mail
+  apps' own Unsubscribe button works too). Needs the site owner to set up
+  [SMTP](configuration.md#email).
 - **Calendar.** **Add to calendar** subscribes your phone's calendar to a
   private feed of every game for every team you follow. Without an account,
   the account page still offers a feed for the teams followed in that

@@ -183,6 +183,33 @@
     el('recapTime').value = user.recapTime || '07:30';
     el('recapTime').disabled = !user.recapEnabled;
     el('recapZone').textContent = (user.recapTimeZone || '').replace(/_/g, ' ');
+    renderRecapEmail(user);
+  }
+
+  // The recap by email. A new address gets a confirmation email first.
+  function renderRecapEmail(user, { confirmSent = false } = {}) {
+    const available = !!(me && me.options && me.options.recapEmail);
+    el('recapEmailBlock').hidden = !available;
+    // Only worth mentioning to someone who'd want it.
+    el('recapEmailOff').hidden = available || !user.recapEnabled;
+    if (!available) return;
+    el('recapEmail').checked = !!user.recapEmail;
+    el('recapEmailForm').hidden = !user.recapEmail;
+    if (document.activeElement !== el('recapEmailTo')) el('recapEmailTo').value = user.recapEmailTo || '';
+    const status = el('recapEmailStatus');
+    status.classList.remove('ok');
+    let text = '';
+    if (user.recapEmail && user.recapEmailConfirmed) {
+      text = `Confirmed. The recap goes to ${user.recapEmailTo}.`;
+      status.classList.add('ok');
+    } else if (user.recapEmail) {
+      text = confirmSent
+        ? `Check ${user.recapEmailTo} for a confirmation email and click the link in it. Nothing is emailed until then.`
+        : `Waiting for you to confirm ${user.recapEmailTo}. Look for an email from Stat Scraps (check spam too).`;
+    }
+    status.textContent = text;
+    status.hidden = !text;
+    el('recapEmailResendRow').hidden = !(user.recapEmail && !user.recapEmailConfirmed);
   }
 
   function renderRecap(recap) {
@@ -204,9 +231,12 @@
     showError('recapError', '');
     try {
       const data = await CFB.account.postJson('/api/account/me', changes, 'PATCH');
+      me.user = data.user;
       renderRecapSettings(data.user);
+      if (data.confirmSent) renderRecapEmail(data.user, { confirmSent: true });
     } catch (err) {
       showError('recapError', err.message);
+      if (me && me.user) renderRecapSettings(me.user);
     }
   }
 
@@ -222,6 +252,37 @@
     if (browserZone) changes.recapTimeZone = browserZone;
     saveRecapSettings(changes);
   });
+  el('recapEmail').addEventListener('change', () => {
+    const on = el('recapEmail').checked;
+    const changes = { recapEmail: on };
+    if (on) {
+      // Emailing it means sending it: turn the morning recap on too.
+      changes.recapEnabled = true;
+      if (browserZone) changes.recapTimeZone = browserZone;
+      if (el('recapEmailTo').value.trim()) changes.recapEmailTo = el('recapEmailTo').value.trim();
+    }
+    saveRecapSettings(changes);
+  });
+  el('recapEmailForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const address = el('recapEmailTo').value.trim();
+    if (!address) return showError('recapError', 'Enter the email address to send it to.');
+    return saveRecapSettings({ recapEmail: true, recapEmailTo: address });
+  });
+  el('recapEmailResend').addEventListener('click', async () => {
+    const btn = el('recapEmailResend');
+    showError('recapError', '');
+    btn.disabled = true;
+    try {
+      const data = await CFB.account.postJson('/api/account/recap/email/resend');
+      me.user = data.user;
+      renderRecapEmail(data.user, { confirmSent: data.confirmSent });
+    } catch (err) {
+      showError('recapError', err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
   el('recapNowBtn').addEventListener('click', async () => {
     const btn = el('recapNowBtn');
     showError('recapError', '');
@@ -230,6 +291,7 @@
     try {
       const data = await CFB.account.postJson('/api/account/recap/now');
       renderRecap(data.recap);
+      if (data.emailError) showError('recapError', data.emailError);
     } catch (err) {
       showError('recapError', err.message);
     } finally {
