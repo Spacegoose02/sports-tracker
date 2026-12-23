@@ -1,0 +1,71 @@
+/* Coaching Carousel page. */
+.carousel-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 22px; margin: 0 0 12px; }
+.cc-stat { display: flex; align-items: baseline; gap: 6px; }
+.cc-stat strong { font-size: 1.6rem; line-height: 1; }
+.cc-stat span { color: var(--text-dim); font-size: 0.85rem; }
+.cc-stat-open strong { color: var(--loss); }
+.cc-stat-filled strong { color: var(--win); }
+.cc-stat-note { font-size: 0.85rem; margin-left: auto; }
+
+.carousel-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.carousel-filters input[type="search"] { min-width: 0; flex: 1 1 160px; max-width: none; }
+.carousel-status { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.carousel-status button {
+  border: 0; background: transparent; color: var(--text); padding: 6px 12px; font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.carousel-status button.active { background: var(--accent); color: var(--accent-contrast, #fff); }
+
+.carousel-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: start; margin-top: 8px; }
+@media (max-width: 900px) { .carousel-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.carousel-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.cc-card {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--bg-elev); border: 1px solid var(--border); border-left: 4px solid var(--border);
+  border-radius: var(--radius-sm, 8px); padding: 12px 14px;
+}
+.cc-card.cc-open { border-left-color: var(--loss); }
+.cc-card.cc-filled { border-left-color: var(--win); }
+.cc-head { display: flex; align-items: center; gap: 10px; }
+.cc-head img { width: 34px; height: 34px; object-fit: contain; flex: none; }
+.cc-team { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cc-team a { font-weight: 700; color: inherit; text-decoration: none; }
+.cc-team a:hover, .cc-team a:focus-visible { color: var(--accent); text-decoration: underline; }
+.cc-team .dim { font-size: 0.78rem; }
+.cc-badge { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; flex: none; }
+.cc-open .cc-badge, .cc-badge.cc-open { background: var(--live-soft, rgba(220, 50, 50, 0.15)); color: var(--loss); }
+.cc-badge.cc-interim { background: rgba(230, 160, 30, 0.18); color: #d99a1c; }
+.cc-badge.cc-filled { background: rgba(40, 170, 90, 0.16); color: var(--win); }
+
+.cc-line { display: grid; grid-template-columns: 3.8rem 1fr; column-gap: 8px; font-size: 0.92rem; }
+.cc-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-dim); padding-top: 2px; }
+.cc-name { font-weight: 600; }
+.cc-meta { grid-column: 2; color: var(--text-dim); font-size: 0.8rem; }
+.cc-in .cc-name { color: var(--win); }
+.cc-note { margin: 0; font-size: 0.85rem; color: var(--text-dim); }
+.cc-links { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+.cc-links a { color: var(--text-dim); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-links a:hover, .cc-links a:focus-visible { color: var(--accent); text-decoration: underline; }
+.cc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.75rem; margin-top: auto; }
+.cc-edit { font: inherit; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev-2); color: var(--text); cursor: pointer; }
+
+.carousel-news { display: flex; flex-direction: column; }
+.cc-headline { display: flex; flex-direction: column; gap: 3px; padding: 10px 2px; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; }
+.cc-headline:hover .cc-hl-title, .cc-headline:focus-visible .cc-hl-title { color: var(--accent); text-decoration: underline; }
+.cc-hl-top { font-size: 0.75rem; color: var(--text-dim); }
+.cc-hl-kind { font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.cc-k-fired, .cc-k-resigned, .cc-k-retired { color: var(--loss); }
+.cc-k-hire { color: var(--win); }
+.cc-k-interim { color: #d99a1c; }
+.cc-hl-title { font-size: 0.9rem; line-height: 1.35; }
+
+.carousel-form {
+  display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius, 12px); padding: 14px 16px; margin: 12px 0;
+}
+.carousel-form[hidden] { display: none; }
+.carousel-form h2, .carousel-form .admin-note, .carousel-form .cf-wide, .carousel-form .cf-actions { grid-column: 1 / -1; }
+.carousel-form h2 { margin: 0; }
+.carousel-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.carousel-form .cf-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.carousel-form .danger-btn { border: 1px solid var(--loss); color: var(--loss); background: transparent; border-radius: 6px; padding: 6px 12px; cursor: pointer; }

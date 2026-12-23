@@ -171,7 +171,7 @@ const CFB = (function () {
       if (href === '/leaders.html' && !sport().leaders) { a.remove(); return; }
       if (href === '/compare.html' && sport().teams === false) { a.remove(); return; }
       // Recruiting is college football only; lines need two-team games.
-      if (href === '/recruiting.html' && sportKey !== DEFAULT_SPORT) { a.remove(); return; }
+      if ((href === '/recruiting.html' || href === '/coaching.html') && sportKey !== DEFAULT_SPORT) { a.remove(); return; }
       if (href === '/lines.html' && sport().format && sport().format !== 'game') { a.remove(); return; }
       a.setAttribute('href', withSport(href));
     });
@@ -399,6 +399,7 @@ const CFB = (function () {
         isCfb ? { href: '/stats.html', label: 'Team stats', icon: '&#128202;' } : null,
         isCfb ? { href: '/bowls.html', label: 'Bowl watch', icon: '&#127944;', plain: true } : null,
         isCfb ? { href: '/recruiting.html', label: 'Recruiting', icon: '&#127891;', plain: true } : null,
+        isCfb ? { href: '/coaching.html', label: 'Coaching carousel', icon: '&#127904;', plain: true } : null,
         s.key === 'cfb' || s.key === 'nfl' ? { href: '/awards.html', label: s.key === 'nfl' ? 'MVP race' : 'Heisman watch', icon: '&#127941;' } : null,
         { href: '/wall.html', label: 'TV Wall', icon: '&#128250;', plain: true },
         { href: '/multiview.html', label: 'Multiview', icon: '&#9638;', plain: true },

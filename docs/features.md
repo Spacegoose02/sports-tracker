@@ -17,6 +17,7 @@ Screenshots were taken with sample data, so the teams and scores are made up.
 - [Ratings, projections and award races](#ratings-projections-and-award-races)
 - [Playoffs, brackets and bowls](#playoffs-brackets-and-bowls)
 - [Recruiting and the transfer portal](#recruiting-and-the-transfer-portal)
+- [Coaching carousel](#coaching-carousel)
 - [Betting lines](#betting-lines)
 - [News, videos and highlights](#news-videos-and-highlights)
 - [Ask Scrappy](#ask-scrappy)
@@ -299,6 +300,28 @@ predictions.
 
 <img src="img/recruit-profile.png" alt="Recruit profile" width="640" />
 
+## Coaching carousel
+
+`/coaching.html` (college football, in the **More** menu) follows every FBS
+head coaching change of the cycle: firings, resignations, retirements,
+interim coaches and hires. Each school gets one card that shows who left
+and how, the interim, who was hired, and the headlines it came from. Filter
+by open jobs or hires, by conference, by school or coach, or to the teams
+you follow. No API key needed.
+
+- **Where it comes from.** The server keeps the head coach ESPN lists for
+  every FBS team and checks every 6 hours (every hour from November through
+  January). When ESPN lists a new coach, the card is marked hired. Coaching
+  headlines from the news feeds and a Google News search open a card as soon
+  as a firing or resignation is reported, and fill it when a hire is
+  reported; a sitting FBS head coach taking another job opens his old one.
+- **Fixing it.** Signed in to Admin, the page shows **Add a change** and an
+  **Edit** button on every card. A card you've saved keeps your names,
+  dates and status; new headlines are still added to it.
+- **Scrappy** reads it with the `get_coaching_changes` tool ("who did
+  Florida hire?", "which SEC jobs are still open?"), and so do AI assistants
+  through the MCP server. The JSON is at `/api/coaching`.
+
 ## Betting lines
 
 **Lines** (`/lines.html`) shows every game's spread, total and moneylines
@@ -339,7 +362,8 @@ answers from the same live data the site shows, for every sport.
   `OLLAMA_URL`. With neither set, the bubble doesn't appear.
 - He knows the site's own numbers too: the ratings model and its playoff
   and title odds, the CFP bracket and bowls, conference title races, the
-  Heisman watch, recruiting and the transfer portal, and SP+ and EPA.
+  Heisman watch, recruiting and the transfer portal, the coaching carousel,
+  and SP+ and EPA.
 - He knows which page you're on, so on a game page "who wins this one?"
   just works. Signed in, he knows the teams you follow, so "how did my
   teams do?" works too.

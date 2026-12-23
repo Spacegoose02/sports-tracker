@@ -17,6 +17,8 @@ app.listen(PORT, () => {
   require('./src/backup').start();
   // Commitments and portal moves (needs CFBD_API_KEY; quiet without one).
   // Followers who turned on recruiting alerts hear about each move.
+  // Head coaching changes: ESPN rosters and coaching headlines.
+  if (process.env.COACHING_TRACKER !== 'false') require('./src/coaching').start();
   if (process.env.RECRUITING_TRACKER !== 'false') {
     recruitingTracker.start({ onMoves: process.env.GAME_ALERTS !== 'false' ? alerts.recruitingAlerts : undefined });
   }
